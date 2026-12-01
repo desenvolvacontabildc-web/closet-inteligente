@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { adminListAccounts, grantCredits, grantModule, adminCardGift, setCardGift } from "@/server/admin-actions";
+import { adminFeedbackGift, setFeedbackGift } from "@/server/feedback-actions";
 import SubmitButton from "@/components/submit-button";
 
 export default async function Beneficios({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
@@ -8,6 +9,7 @@ export default async function Beneficios({ searchParams }: { searchParams: Promi
   if (!accounts) return <main className="shell narrow"><h1>Acesso restrito</h1><p>Esta conta não é administradora.</p><a href="/home">← Voltar</a></main>;
   const clients = accounts.filter((a: any) => !a.is_admin);
   const cardGift = await adminCardGift();
+  const feedbackGift = await adminFeedbackGift();
 
   return <main className="shell narrow">
     <h1>Benefícios</h1>
@@ -22,6 +24,15 @@ export default async function Beneficios({ searchParams }: { searchParams: Promi
         <li><strong>Indicação (10 amigas):</strong> quem indica 10 amigas que viram assinantes ganha a Colorimetria de presente, liberada automaticamente.</li>
         <li><strong>Colorimetria:</strong> vendida à parte (compra única, em Assinatura → Extras); você pode liberar como cortesia abaixo.</li>
       </ul>
+    </section>
+
+    <section className={feedbackGift ? "card start-card" : "card"}>
+      <h2>Campanha: Colorimetria de agradecimento a quem responde o questionário</h2>
+      <p className="look-meta">{feedbackGift ? "LIGADA: quem responder o questionário de feedback (na primeira vez) ganha a Colorimetria na hora." : "Desligada: responder o questionário não libera a Colorimetria."}</p>
+      <form action={setFeedbackGift}>
+        <input type="hidden" name="on" value={feedbackGift ? "0" : "1"} />
+        <button>{feedbackGift ? "Desligar a campanha" : "Ligar a campanha"}</button>
+      </form>
     </section>
 
     <section className={cardGift ? "card start-card" : "card"}>

@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
+import { extendTrial } from "@/server/admin-actions";
 
 const APP = "https://closet.desenvolvacontabil.com.br";
 
@@ -22,84 +23,70 @@ const first = (name: string, email: string) => {
 };
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-/** Passo 1: convite para responder ao questionário (antes de anunciar o sucesso). */
+const SUCESSO = `o Closet Inteligente foi um sucesso! 🎉 Ele rodou nos testes sem erros, e as meninas que usaram e validaram já deram o feedback delas. Com isso, já ajustamos alguns pontos, como a forma de subir as peças: agora você tira várias fotos, envia de uma vez, a I.A. vai lendo cada peça e você só corrige se precisar. Ficou muito prático! 📸`;
+const PRESENTE = `E, como agradecimento, ao final todas as participantes ganham a Colorimetria 🎨 de presente (a análise das suas cores ideais).`;
+
+/** Passo 1: convida para usar as melhorias e responder ao questionário. O texto muda conforme o jeito que a pessoa usou o app. */
 function step1(t: Tester, seg: Segment): string {
   const nome = first(t.name, t.email);
+  const expirado = t.sub_status === "TRIAL_EXPIRED";
   if (seg === "USOU") {
     const feitos = [t.pieces > 0 ? plural(t.pieces, "peça cadastrada", "peças cadastradas") : "", t.looks > 0 ? plural(t.looks, "look montado", "looks montados") : ""].filter(Boolean).join(" e ");
     return `Oi, ${nome}! 💛 Aqui é a Ilka.
 
-Obrigada por ter testado o Closet Inteligente! ${feitos ? `Vi que você já tem ${feitos}, e ` : ""}a sua opinião é muito valiosa para mim.
+Passando para contar que ${SUCESSO}
 
-Pode me ajudar com um questionário rápido (2 minutinhos)? As suas respostas vão decidir o que eu melhoro primeiro:
+${feitos ? `Vi que você já tem ${feitos}. ` : ""}Agora quero muito a sua opinião sobre as melhorias. É um questionário rápido (2 minutinhos):
 👉 ${APP}/feedback
-
-Em breve tenho uma novidade boa para te contar! 🥰`;
+${expirado ? "\nComo o seu teste já terminou, me avisa por aqui que eu renovo por mais 10 dias para você usar com calma. 🎁\n" : ""}
+${PRESENTE} 🥰`;
   }
-  if (seg === "POUCO") {
-    return `Oi, ${nome}! 💛 Aqui é a Ilka.
-
-Vi que você entrou no Closet Inteligente e começou a explorar, mas ainda usou pouquinho. Queria muito entender o que te travou: faltou tempo, ficou confuso, ou não era bem o que você esperava?
-
-Se puder responder a este questionário rápido (2 minutos), me ajuda demais:
-👉 ${APP}/feedback
-
-E se preferir, me conta por aqui mesmo, sem problema! Se tiver alguma dificuldade, eu te ajudo a começar. 🥰`;
-  }
+  const intro = seg === "POUCO"
+    ? `Vi que você entrou no app e começou a explorar, mas usou pouquinho. Eu gostaria muito que você experimentasse com as melhorias e me desse a sua opinião sincera sobre o app.`
+    : `Vi que você criou a sua conta, mas ainda não teve a chance de usar. Mesmo assim, eu gostaria muito que você usasse e me desse a sua opinião sincera sobre o app.`;
   return `Oi, ${nome}! 💛 Aqui é a Ilka.
 
-Vi que você criou a sua conta no Closet Inteligente, mas ainda não conseguiu usar. Aconteceu algum problema? Foi a senha, a instalação no celular, ou só faltou tempo?
+Passando para contar que ${SUCESSO}
 
-Me conta por aqui que eu resolvo com você agora. Seu feedback, mesmo sendo "não consegui usar", é muito importante para eu melhorar o app. 🥰
+${intro}
 
-O endereço é ${APP}. Se ajudar, eu também te mando o passo a passo para colocar o app na tela do celular!`;
+Se você topar, é só me confirmar por aqui: eu renovo o seu teste por mais 10 dias 🎁 e você responde a um questionário rápido sobre as melhorias (2 minutinhos).
+
+${PRESENTE}
+
+Você topa? 🥰`;
 }
 
-/** Passo 2: anúncio do sucesso com a Colorimetria de agradecimento no plano recorrente mensal. */
-function step2(t: Tester, seg: Segment, n: string): string {
+/** Passo 2: depois do questionário. Quem respondeu recebe o agradecimento e a Colorimetria; quem não respondeu recebe um lembrete. */
+function step2(t: Tester): string {
   const nome = first(t.name, t.email);
-  const sucesso = `o Closet Inteligente foi um sucesso! 🎉 Rodamos com cerca de ${n || "30"} usuárias ao mesmo tempo, sem erros e sem bugs, e ele está pronto para ser liberado.`;
-  const melhoria = `E, seguindo o feedback de vocês, melhorei o cadastro das peças: agora dá para enviar várias fotos de uma vez, a I.A. vai lendo cada peça e você só corrige se for o caso. 📸`;
-  if (seg === "NAO_USOU") {
-    return `Oi, ${nome}! 💛
+  if (t.feedback_done) {
+    return `Oi, ${nome}! 💛 Recebi as suas respostas, muito obrigada! Elas já estão me ajudando a decidir o que melhorar primeiro.
 
-Tenho uma ótima notícia: ${sucesso}
+Como agradecimento, a sua Colorimetria 🎨 já está liberada no app: é só abrir e tocar em Colorimetria para descobrir as suas cores ideais.
 
-${melhoria}
-
-Como você ainda não teve tempo de explorar, o seu acesso está estendido por mais 10 dias para você conhecer com calma. ✨
-
-E tem mais: a Colorimetria 🎨 (a análise das suas cores ideais) é presente para quem escolher um plano recorrente mensal no cartão, e os planos no cartão estão com valores especiais nos 3 primeiros meses.
-
-Para ver os planos, abra o app e toque em Assinatura:
-👉 ${APP}
-
-Se precisar de ajuda para começar, é só me chamar. Sou muito grata pelo apoio ao projeto! 🥰`;
-  }
-  return `Oi, ${nome}! 💛
-
-Tenho uma ótima notícia: ${sucesso}
-
-${melhoria}
-
-Como agradecimento a quem participou dos testes, estou liberando a Colorimetria 🎨 (a análise das suas cores ideais) de presente para todas que escolherem um plano recorrente mensal no cartão. Os planos no cartão estão com valores especiais nos 3 primeiros meses. ✨
-
-Para escolher o seu, abra o app e toque em Assinatura:
+E se quiser continuar com o Closet depois do teste, os planos no cartão recorrente mensal estão com valores especiais nos 3 primeiros meses. É só tocar em Assinatura:
 👉 ${APP}
 
 Sou muito grata pelo seu apoio ao projeto! 🥰`;
+  }
+  return `Oi, ${nome}! 💛 Aqui é a Ilka.
+
+Ainda não recebi as suas respostas do questionário. São só 2 minutinhos e valem muito para mim:
+👉 ${APP}/feedback
+
+Assim que você enviar, a Colorimetria 🎨 é liberada na sua conta como agradecimento. 🥰`;
 }
 
 /** Mensagens individuais: cada pessoa recebe o texto certo para o jeito que usou o app. */
 export default function PersonMessages({ testers }: { testers: Tester[] }) {
   const [step, setStep] = useState<1 | 2>(1);
-  const [n, setN] = useState("33");
   const [filter, setFilter] = useState<"TODAS" | Segment>("TODAS");
   const [copied, setCopied] = useState("");
   const rows = useMemo(() => testers.map((t) => ({ t, seg: segmentOf(t) })), [testers]);
   const shown = rows.filter((r) => filter === "TODAS" || r.seg === filter);
   const count = (s: Segment) => rows.filter((r) => r.seg === s).length;
-  const textOf = (r: { t: Tester; seg: Segment }) => (step === 1 ? step1(r.t, r.seg) : step2(r.t, r.seg, n));
+  const textOf = (r: { t: Tester; seg: Segment }) => (step === 1 ? step1(r.t, r.seg) : step2(r.t));
   const wa = (r: { t: Tester; seg: Segment }) => {
     const d = r.t.whatsapp.replace(/\D/g, "");
     return `https://wa.me/${d.length >= 10 ? (d.length <= 11 ? `55${d}` : d) : ""}?text=${encodeURIComponent(textOf(r))}`;
@@ -111,12 +98,11 @@ export default function PersonMessages({ testers }: { testers: Tester[] }) {
   return <div>
     <div className="card">
       <h2>Envio personalizado para cada testadora</h2>
-      <p className="look-meta">Cada uma recebe um texto ajustado ao que fez no app. Envie primeiro o <strong>passo 1 (questionário)</strong>; depois que responderem, o <strong>passo 2 (sucesso e Colorimetria)</strong>.</p>
+      <p className="look-meta">Cada uma recebe um texto ajustado ao que fez no app. O <strong>passo 1</strong> convida a usar as melhorias e responder o questionário (quem não usou ganha 10 dias renovados quando confirmar). O <strong>passo 2</strong> agradece e avisa da Colorimetria, que é liberada sozinha quando a pessoa envia o questionário.</p>
       <div className="action-row">
-        <button type="button" className={step === 1 ? "active" : ""} onClick={() => setStep(1)}>Passo 1: questionário</button>
-        <button type="button" className={step === 2 ? "active" : ""} onClick={() => setStep(2)}>Passo 2: sucesso + Colorimetria</button>
+        <button type="button" className={step === 1 ? "active" : ""} onClick={() => setStep(1)}>Passo 1: convite + questionário</button>
+        <button type="button" className={step === 2 ? "active" : ""} onClick={() => setStep(2)}>Passo 2: depois do questionário</button>
       </div>
-      {step === 2 && <label>Quantas usuárias testaram ao mesmo tempo (aparece na mensagem)<input value={n} onChange={(e) => setN(e.target.value.replace(/\D/g, "").slice(0, 3))} inputMode="numeric" /><small className="look-meta">Hoje há {testers.length} contas de testadoras no app. Confira se o número que vai na mensagem está certo.</small></label>}
       <div className="action-row">
         {(["TODAS", "USOU", "POUCO", "NAO_USOU"] as const).map((s) => <button key={s} type="button" className={filter === s ? "active link" : "link"} onClick={() => setFilter(s)}>
           {s === "TODAS" ? `Todas (${rows.length})` : `${SEG_LABEL[s]} (${count(s)})`}
@@ -125,12 +111,16 @@ export default function PersonMessages({ testers }: { testers: Tester[] }) {
     </div>
     {shown.map((r) => <section className="card" key={r.t.user_id}>
       <h3>{r.t.name || r.t.email} <small>· {SEG_LABEL[r.seg]}</small></h3>
-      <p className="look-meta">{plural(r.t.pieces, "peça", "peças")} · {plural(r.t.looks, "look", "looks")} · {plural(r.t.images, "imagem", "imagens")} · {r.t.last_login_at ? `último acesso ${new Date(r.t.last_login_at).toLocaleDateString("pt-BR")}` : r.seg === "NAO_USOU" ? "nunca fez login" : "sem registro de login"}{r.t.feedback_done ? " · já respondeu o questionário" : ""}</p>
+      <p className="look-meta">{plural(r.t.pieces, "peça", "peças")} · {plural(r.t.looks, "look", "looks")} · {plural(r.t.images, "imagem", "imagens")} · {r.t.last_login_at ? `último acesso ${new Date(r.t.last_login_at).toLocaleDateString("pt-BR")}` : r.seg === "NAO_USOU" ? "nunca fez login" : "sem registro de login"} · {r.t.sub_status === "TRIAL_EXPIRED" ? "teste encerrado" : r.t.sub_status === "TRIAL" ? "em teste" : r.t.sub_status === "ACTIVE" ? "assinante" : r.t.sub_status}{r.t.feedback_done ? " · já respondeu o questionário" : ""}</p>
       <pre className="msg-preview">{textOf(r)}</pre>
       <div className="action-row">
         <button type="button" onClick={() => copy(r)}>{copied === r.t.user_id ? "Copiado!" : "Copiar mensagem"}</button>
         <a className="link" href={wa(r)} target="_blank" rel="noopener noreferrer">{r.t.whatsapp ? "Abrir no WhatsApp dela" : "Abrir no WhatsApp (sem número cadastrado)"}</a>
       </div>
+      {(r.t.sub_status === "TRIAL" || r.t.sub_status === "TRIAL_EXPIRED") && <form action={extendTrial} className="action-row">
+        <input type="hidden" name="user_id" value={r.t.user_id} /><input type="hidden" name="days" value="10" /><input type="hidden" name="return_to" value="/admin/mensagens" />
+        <button className="link">Ela confirmou: renovar o teste por mais 10 dias</button>
+      </form>}
     </section>)}
   </div>;
 }

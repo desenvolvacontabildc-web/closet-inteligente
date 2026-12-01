@@ -22,15 +22,18 @@ export async function saveFeedback(f: FormData) {
     else { const t = clip(f.get(q.id), 800); if (t) answers[q.id] = t; }
   }
   if (answers.facil === undefined || answers.looks === undefined || answers.nps === undefined) bounce("/feedback", "Responda ao menos as notas de facilidade, dos looks e a recomendação (0 a 10).");
-  const ok = await withProfile(async (c, userId) => {
-    await c.query(
+  const res = await withProfile(async (c, userId) => {
+    const r = await c.query(
       `INSERT INTO feedback_responses(tenant_id,user_id,answers) VALUES (current_setting('app.tenant_id')::uuid,$1,$2::jsonb)
-       ON CONFLICT (user_id) DO UPDATE SET answers = excluded.answers, updated_at = now()`, [userId, JSON.stringify(answers)]);
-    return true;
+       ON CONFLICT (user_id) DO UPDATE SET answers = excluded.answers, updated_at = now()
+       RETURNING (xmax = 0) AS first_time`, [userId, JSON.stringify(answers)]);
+    let gift = false;
+    if (r.rows[0]?.first_time) { try { gift = !!(await c.query("SELECT feedback_gift($1) g", [userId])).rows[0]?.g; } catch (e) { console.error("feedback_gift falhou:", e); } }
+    return { gift };
   }, { allowSuspended: true });
-  if (!ok) redirect("/");
-  await flash("Obrigada! Sua opinião vai ajudar a deixar o Closet ainda melhor.");
-  redirect("/feedback?ok=1");
+  if (!res) redirect("/");
+  await flash(res.gift ? "Obrigada! A sua Colorimetria foi liberada de presente." : "Obrigada! Sua opinião vai ajudar a deixar o Closet ainda melhor.");
+  redirect(`/feedback?ok=1${res.gift ? "&presente=1" : ""}`);
 }
 
 export async function adminFeedback() {
@@ -39,4 +42,16 @@ export async function adminFeedback() {
     catch (e) { console.error("adminFeedback falhou:", e); return null; }
   });
   return r || [];
+}
+
+export async function adminFeedbackGift() {
+  const r = await withProfile(async (c) => { try { return (await c.query("SELECT app_flag('feedback_gift_colorimetria') v")).rows[0].v; } catch { return "0"; } });
+  return r === "1";
+}
+export async function setFeedbackGift(f: FormData) {
+  const v = String(f.get("on")) === "1" ? "1" : "0";
+  try { await withProfile(async (c, userId) => { await c.query("SELECT admin_set_flag($1,'feedback_gift_colorimetria',$2)", [userId, v]); return true; }); }
+  catch (e) { console.error("setFeedbackGift falhou:", e); bounce("/admin/beneficios", "Não foi possível salvar."); }
+  await flash(v === "1" ? "Campanha ligada: quem responder o questionário ganha a Colorimetria." : "Campanha desligada. Quem já ganhou continua com a Colorimetria.");
+  redirect("/admin/beneficios");
 }

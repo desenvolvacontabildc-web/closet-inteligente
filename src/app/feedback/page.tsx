@@ -5,7 +5,7 @@ import { FEEDBACK_QUESTIONS } from "@/server/feedback-options";
 import { withProfile } from "@/server/profile-session";
 import SubmitButton from "@/components/submit-button";
 
-export default async function Feedback({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string }> }) {
+export default async function Feedback({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string; presente?: string }> }) {
   const sp = await searchParams;
   const me = await withProfile(async (_c, id) => id, { allowSuspended: true });
   if (!me) redirect("/");
@@ -16,6 +16,7 @@ export default async function Feedback({ searchParams }: { searchParams: Promise
     <span className="eyebrow">OBRIGADA</span>
     <h1>Resposta recebida 💛</h1>
     <p>Sua opinião vai direto para quem está construindo o Closet Inteligente e ajuda a decidir o que melhorar primeiro.</p>
+    {sp.presente === "1" && <div className="card start-card"><h2>🎨 Sua Colorimetria foi liberada</h2><p className="look-meta">É o nosso presente de agradecimento. Descubra as suas cores ideais agora.</p><Link href="/colorimetria"><button type="button">Fazer a minha Colorimetria</button></Link></div>}
     <Link href="/home"><button type="button">Voltar ao início</button></Link>
   </main>;
 
