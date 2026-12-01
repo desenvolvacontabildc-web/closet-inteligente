@@ -48,6 +48,8 @@ Se precisar de ajuda com qualquer passo, é só me chamar por aqui. Vou adorar t
 
 Tenho uma ótima notícia: o Closet Inteligente foi um sucesso! 🎉 Rodamos com cerca de 33 usuárias ao mesmo tempo, sem erros e sem bugs, e ele está pronto para ser liberado.
 
+E, seguindo o feedback de vocês, melhorei o cadastro das peças: agora dá para enviar várias fotos de uma vez, a I.A. vai lendo cada peça e você só corrige se for o caso. 📸
+
 Como agradecimento a quem participou dos testes, estou liberando a Colorimetria 🎨 (a análise das suas cores ideais) de presente para todas que escolherem um plano recorrente mensal no cartão. Os planos no cartão estão com valores especiais nos 3 primeiros meses. ✨
 
 Para escolher o seu, abra o app e toque em Assinatura:

@@ -7,6 +7,7 @@ const LINKS = [
   { href: "/admin/usuarias", label: "Usuárias" },
   { href: "/admin/precos", label: "Preços" },
   { href: "/admin/descontos", label: "Descontos" },
+  { href: "/admin/convite", label: "Enviar convite" },
   { href: "/admin/grupo", label: "Ações em grupo" },
   { href: "/admin/mensagens", label: "Mensagens" },
   { href: "/admin/ofertas", label: "Ofertas de teste" },

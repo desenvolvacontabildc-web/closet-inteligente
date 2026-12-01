@@ -36,6 +36,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       <Link href="/admin/tendencias" className="admin-tile"><strong>Tendências</strong><small>Radar de tendências</small></Link>
       <Link href="/admin/achadinhos" className="admin-tile"><strong>Achadinhos</strong><small>Achados com desconto</small></Link>
       <Link href="/admin/bazar" className="admin-tile"><strong>Bazar & Aluguel</strong><small>Anúncios e denúncias</small></Link>
+      <Link href="/admin/convite" className="admin-tile"><strong>Enviar convite</strong><small>Link com cortesia e mensagem pronta, na hora</small></Link>
       <Link href="/admin/grupo" className="admin-tile"><strong>Ações em grupo</strong><small>Estender prazo, liberar Colorimetria, créditos</small></Link>
       <Link href="/admin/mensagens" className="admin-tile"><strong>Mensagens prontas</strong><small>Convites e avisos para o WhatsApp</small></Link>
       <Link href="/admin/feedback" className="admin-tile"><strong>Feedback</strong><small>Respostas do questionário das testadoras</small></Link>

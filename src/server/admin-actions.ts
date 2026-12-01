@@ -530,3 +530,32 @@ export async function adminTesters(){
   });
   return r||[];
 }
+
+/* ---------- link de convite (cortesia, sem cobrança) ---------- */
+export async function adminListInvites(){
+  const r=await withProfile(async(c,userId)=>{
+    try{return (await c.query("SELECT * FROM admin_list_invites($1)",[userId])).rows}
+    catch(e){console.error("adminListInvites falhou:",e);return null}
+  });
+  return r||[];
+}
+export async function createInvite(f:FormData){
+  const label=String(f.get("label")||"").trim().slice(0,60);
+  const days=Math.floor(Number(f.get("days")||7)),uses=Math.floor(Number(f.get("uses")||1));
+  if(!(days>=1&&days<=30))bounce("/admin/convite","Informe de 1 a 30 dias de cortesia.");
+  if(!(uses>=1&&uses<=50))bounce("/admin/convite","Informe de 1 a 50 pessoas por link.");
+  let code="";
+  try{code=await withProfile(async(c,userId)=>String((await c.query("SELECT admin_create_invite($1,$2,$3,$4) c",[userId,label,days,uses])).rows[0].c))||""}
+  catch(e){console.error("createInvite falhou:",e);bounce("/admin/convite","Não foi possível criar o convite.")}
+  if(!code)bounce("/admin/convite","Não foi possível criar o convite.");
+  redirect(`/admin/convite?novo=${encodeURIComponent(code)}`);
+}
+export async function setInviteActive(f:FormData){
+  const code=String(f.get("code")||"").toLowerCase();
+  if(!/^[a-z0-9_-]{3,32}$/.test(code))bounce("/admin/convite","Convite inválido.");
+  const active=String(f.get("active"))==="1";
+  try{await withProfile(async(c,userId)=>{await c.query("SELECT admin_set_invite_active($1,$2,$3)",[userId,code,active]);return true})}
+  catch(e){console.error("setInviteActive falhou:",e);bounce("/admin/convite","Não foi possível alterar o convite.")}
+  await flash(active?"Convite reativado.":"Convite desativado: o link não funciona mais.");
+  redirect("/admin/convite");
+}

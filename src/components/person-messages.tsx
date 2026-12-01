@@ -59,10 +59,13 @@ O endereço é ${APP}. Se ajudar, eu também te mando o passo a passo para coloc
 function step2(t: Tester, seg: Segment, n: string): string {
   const nome = first(t.name, t.email);
   const sucesso = `o Closet Inteligente foi um sucesso! 🎉 Rodamos com cerca de ${n || "30"} usuárias ao mesmo tempo, sem erros e sem bugs, e ele está pronto para ser liberado.`;
+  const melhoria = `E, seguindo o feedback de vocês, melhorei o cadastro das peças: agora dá para enviar várias fotos de uma vez, a I.A. vai lendo cada peça e você só corrige se for o caso. 📸`;
   if (seg === "NAO_USOU") {
     return `Oi, ${nome}! 💛
 
 Tenho uma ótima notícia: ${sucesso}
+
+${melhoria}
 
 Como você ainda não teve tempo de explorar, o seu acesso está estendido por mais 10 dias para você conhecer com calma. ✨
 
@@ -76,6 +79,8 @@ Se precisar de ajuda para começar, é só me chamar. Sou muito grata pelo apoio
   return `Oi, ${nome}! 💛
 
 Tenho uma ótima notícia: ${sucesso}
+
+${melhoria}
 
 Como agradecimento a quem participou dos testes, estou liberando a Colorimetria 🎨 (a análise das suas cores ideais) de presente para todas que escolherem um plano recorrente mensal no cartão. Os planos no cartão estão com valores especiais nos 3 primeiros meses. ✨
 
