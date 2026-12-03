@@ -11,7 +11,7 @@ export type Tester = {
 type Segment = "USOU" | "POUCO" | "NAO_USOU";
 
 export function segmentOf(t: Tester): Segment {
-  if (t.pieces >= 3 || t.looks >= 2 || t.images >= 1) return "USOU";
+  if (t.pieces >= 3 || t.looks >= 2 || t.images >= 3) return "USOU";
   if (t.pieces >= 1 || t.looks >= 1 || t.ai_ops >= 1) return "POUCO";
   return "NAO_USOU";
 }
@@ -39,6 +39,16 @@ Passando para contar que ${SUCESSO}
 ${feitos ? `Vi que você já tem ${feitos}. ` : ""}Agora quero muito a sua opinião sobre as melhorias. É um questionário rápido (2 minutinhos):
 👉 ${APP}/feedback
 ${expirado ? "\nComo o seu teste já terminou, me avisa por aqui que eu renovo por mais 10 dias para você usar com calma. 🎁\n" : ""}
+${PRESENTE} 🥰`;
+  }
+  if (t.sub_status === "ACTIVE") {
+    return `Oi, ${nome}! 💛 Aqui é a Ilka.
+
+Passando para contar que ${SUCESSO}
+
+Como você já é assinante, eu gostaria muito que você usasse o app com as melhorias e me desse a sua opinião sincera. É um questionário rápido (2 minutinhos):
+👉 ${APP}/feedback
+
 ${PRESENTE} 🥰`;
   }
   const intro = seg === "POUCO"
@@ -117,6 +127,7 @@ export default function PersonMessages({ testers }: { testers: Tester[] }) {
         <button type="button" onClick={() => copy(r)}>{copied === r.t.user_id ? "Copiado!" : "Copiar mensagem"}</button>
         <a className="link" href={wa(r)} target="_blank" rel="noopener noreferrer">{r.t.whatsapp ? "Abrir no WhatsApp dela" : "Abrir no WhatsApp (sem número cadastrado)"}</a>
       </div>
+      {["SUSPENDED", "PAST_DUE"].includes(r.t.sub_status) && <p className="look-meta">O acesso dela terminou. Se ela aceitar, <a href={`/admin/usuarias/${r.t.user_id}`}>abra a ficha</a> e toque em "Liberar acesso agora (cortesia)" ou estenda o prazo.</p>}
       {(r.t.sub_status === "TRIAL" || r.t.sub_status === "TRIAL_EXPIRED") && <form action={extendTrial} className="action-row">
         <input type="hidden" name="user_id" value={r.t.user_id} /><input type="hidden" name="days" value="10" /><input type="hidden" name="return_to" value="/admin/mensagens" />
         <button className="link">Ela confirmou: renovar o teste por mais 10 dias</button>
