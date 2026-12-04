@@ -5,6 +5,7 @@ import { withProfile } from "@/server/profile-session";
 import { submitSkinQuestionnaire } from "@/server/skin-actions";
 import { skinStats } from "@/server/skin-progress";
 import SubmitButton from "@/components/submit-button";
+import PhotoPicker from "@/components/photo-picker";
 import { DraftForm, ClearDraft } from "@/components/draft-form";
 import CuidesePaywall from "@/components/cuidese-paywall";
 import { cuideseAccess, extraPricing } from "@/server/extras";
@@ -19,8 +20,16 @@ import {
 const dm = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
 const SHORT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
-function Questionnaire({ d, again }: { d: Partial<SkinAnswers>; again: boolean }) {
+function Questionnaire({ d, again, products }: { d: Partial<SkinAnswers>; again: boolean; products?: boolean }) {
   return <DraftForm storageKey="draft:skincare" action={submitSkinQuestionnaire} className="form">
+    <section className={products ? "card start-card" : "card"}>
+      <h2>Já tem produtos? Eu monto a rotina com eles</h2>
+      <p className="look-meta">Liste ou fotografe os rótulos do que você usa hoje. Eu identifico cada produto, monto a manhã, a noite e o cronograma da semana com o que você já tem, digo qual usar em cada etapa, o que não combina e o que falta.</p>
+      <label>Seus produtos (um por linha, opcional)
+        <textarea name="meus_produtos" rows={5} maxLength={900} defaultValue={(d.meus_produtos || []).join("\n")} placeholder={"Sabonete facial gel\nSérum de vitamina C\nHidratante com ácido hialurônico\nProtetor solar FPS 50"} />
+      </label>
+      <PhotoPicker name="foto_produtos" multiple max={6} optional label="Ou fotografe os rótulos (até 6 fotos, opcional)" hint="Pode mandar várias de uma vez. Uma foto por produto, com o nome bem visível." />
+    </section>
     <Question title="Como é a sua pele?"><Chips name="pele" options={PELE} value={d.pele} /></Question>
     <Question title="Como ela reage a produtos?"><Chips name="sensibilidade" options={SENSIBILIDADE} value={d.sensibilidade} /></Question>
     <Question title="Tom de pele"><Chips name="tom" options={TOM} value={d.tom} /></Question>
@@ -47,7 +56,7 @@ function Questionnaire({ d, again }: { d: Partial<SkinAnswers>; again: boolean }
   </DraftForm>;
 }
 
-export default async function Skincare({ searchParams }: { searchParams: Promise<{ error?: string; novo?: string; dia?: string; f_a?: string }> }) {
+export default async function Skincare({ searchParams }: { searchParams: Promise<{ error?: string; novo?: string; dia?: string; f_a?: string; produtos?: string }> }) {
   if (await kidCloset()) return <main className="shell narrow"><a href="/home">← Início</a><h1>"Skincare"</h1><p>Este recurso é para closets feminino e masculino. No closet infantil ele fica desativado, para cuidar da privacidade das crianças.</p></main>;
   const sp = await searchParams;
   const today = dayStr();
@@ -82,7 +91,7 @@ export default async function Skincare({ searchParams }: { searchParams: Promise
             : "Responda algumas perguntas e eu monto a sua rotina de manhã e de noite, com os ingredientes certos para a sua pele."}
       </p>
       {sp.error && <p role="alert" className="trial-banner">{sp.error}</p>}
-      <Questionnaire d={defaults} again={!!routines.length} />
+      <Questionnaire d={defaults} again={!!routines.length} products={sp.produtos === "1"} />
       {active && <p><Link href="/cuidese/skincare">Voltar à rotina atual</Link></p>}
     </main>;
   }
@@ -95,6 +104,7 @@ export default async function Skincare({ searchParams }: { searchParams: Promise
   const mk = (s: SkinStep): ChecklistStep => ({
     id: s.id, tipo: SKIN_STEP_TYPES[s.tipo] || s.tipo, titulo: s.titulo, como_fazer: s.como_fazer, preferir: s.preferir, evitar: s.evitar,
     exemplos: s.exemplos, done: doneToday.has(s.id), note: s.dias.length ? "dia alternado" : undefined,
+    produto: s.produto || undefined, produto_nota: s.produto_nota || undefined, semProduto: !!plan.produtos && !s.produto,
   });
   const am = plan.manha.filter((s) => stepAppliesOn(s, wd)).map(mk);
   const pm = plan.noite.filter((s) => stepAppliesOn(s, wd)).map(mk);
@@ -156,6 +166,26 @@ export default async function Skincare({ searchParams }: { searchParams: Promise
       </ul>
     </section>}
 
+    {plan.produtos && <section className="card">
+      <h2>Seus produtos na rotina</h2>
+      {plan.produtos.analise && <p>{plan.produtos.analise}</p>}
+      {plan.produtos.usar.length > 0 && <ul>{plan.produtos.usar.map((u, i) => <li key={i}><strong>{u.produto}</strong>{u.onde ? ` · ${u.onde}` : ""}{u.quando ? ` · ${u.quando}` : ""}</li>)}</ul>}
+      {plan.produtos.fora.length > 0 && <><p className="hair-q-title">Ficam fora da rotina</p><ul>{plan.produtos.fora.map((u, i) => <li key={i}><strong>{u.produto}</strong>: {u.motivo}</li>)}</ul></>}
+      {plan.produtos.faltam.length > 0 && <><p className="hair-q-title">O que falta comprar</p><ul>{plan.produtos.faltam.map((u, i) => <li key={i}>{u}</li>)}</ul></>}
+    </section>}
+
+    <section className="card">
+      <h2>Cronograma da semana</h2>
+      <p className="look-meta">O que usar em cada dia{plan.produtos ? ", com os seus produtos" : ""}.</p>
+      <div className="adm-scroll"><table className="adm-table"><thead><tr><th>Dia</th><th>Manhã</th><th>Noite</th></tr></thead><tbody>
+        {[1, 2, 3, 4, 5, 6, 0].map((n) => <tr key={n}>
+          <td><strong>{SHORT[n]}</strong></td>
+          <td>{plan.manha.filter((s) => stepAppliesOn(s, n)).map((s) => s.produto || (SKIN_STEP_TYPES[s.tipo] || s.tipo)).join(" → ")}</td>
+          <td>{plan.noite.filter((s) => stepAppliesOn(s, n)).map((s) => s.produto || (SKIN_STEP_TYPES[s.tipo] || s.tipo)).join(" → ")}</td>
+        </tr>)}
+      </tbody></table></div>
+    </section>
+
     <section className="card">
       <h2>Seu diagnóstico</h2>
       <p>{plan.resumo}</p>
@@ -176,6 +206,7 @@ export default async function Skincare({ searchParams }: { searchParams: Promise
     </section>}
 
     {!reviewDue && <p><Link href="/cuidese/skincare?novo=1">Refazer o questionário agora</Link></p>}
+    <p><Link href="/cuidese/skincare?novo=1&produtos=1">Montar a rotina com os produtos que eu já uso</Link></p>
 
     {past.length > 0 && <details className="card">
       <summary>Rotinas anteriores</summary>

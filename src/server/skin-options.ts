@@ -73,11 +73,15 @@ export type SkinAnswers = {
   queixas: string[]; objetivos: string[]; rotina_atual: string; ativos: string[];
   maquiagem: string; sol: string; tempo: string; orcamento: string;
   gestante: boolean; dermato: boolean; alergias: string; produtos_atuais: string;
+  /** Produtos que a usuária já tem (um por item); a rotina é montada a partir deles. */
+  meus_produtos?: string[]; fotos_produtos?: number;
 };
-export type SkinStep = { id: string; tipo: string; titulo: string; como_fazer: string; preferir: string[]; evitar: string[]; exemplos: string[]; dias: number[] };
+export type SkinStep = { id: string; tipo: string; titulo: string; como_fazer: string; preferir: string[]; evitar: string[]; exemplos: string[]; dias: number[]; produto?: string; produto_nota?: string };
+export type SkinProducts = { analise: string; usar: { produto: string; onde: string; quando: string }[]; fora: { produto: string; motivo: string }[]; faltam: string[] };
 export type SkinPlan = {
   resumo: string; perfil: { rotulo: string; valor: string }[]; prioridades: string[];
   manha: SkinStep[]; noite: SkinStep[]; dicas: string[]; alerta: string; revisar_em_semanas: number;
+  produtos?: SkinProducts;
 };
 
 export function labelOf(opts: Opt[], value: string): string { return opts.find((o) => o.value === value)?.label || value; }

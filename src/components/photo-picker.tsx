@@ -17,7 +17,7 @@ async function shrink(file: File, maxSide = 1600): Promise<File> {
   } catch { return file; }
 }
 
-export default function PhotoPicker({ name, multiple = false, max = 8, label, hint }: { name: string; multiple?: boolean; max?: number; label: string; hint?: string }) {
+export default function PhotoPicker({ name, multiple = false, max = 8, label, hint, optional = false }: { name: string; multiple?: boolean; max?: number; label: string; hint?: string; optional?: boolean }) {
   const ref = useRef<HTMLInputElement>(null);
   const [previews, setPreviews] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -35,7 +35,7 @@ export default function PhotoPicker({ name, multiple = false, max = 8, label, hi
     setBusy(false);
   }
   return <div className="photo-picker">
-    <label>{label}<input ref={ref} type="file" name={name} accept="image/*" multiple={multiple} onChange={onChange} required /></label>
+    <label>{label}<input ref={ref} type="file" name={name} accept="image/*" multiple={multiple} onChange={onChange} required={!optional} /></label>
     {hint && <p className="look-meta">{hint}</p>}
     {busy && <p className="look-meta">Preparando as fotos...</p>}
     {note && <p className="look-meta">{note}</p>}

@@ -23,6 +23,13 @@ const many = (f: FormData, name: string, opts: Opt[], max = 14): string[] =>
   f.getAll(name).map(String).filter((v, i, a) => opts.some((o) => o.value === v) && a.indexOf(v) === i).slice(0, max);
 const text = (f: FormData, name: string, max: number): string => String(f.get(name) || "").replace(/\s+/g, " ").trim().slice(0, max);
 
+/** Lista de produtos digitada (um por linha, ou separados por ponto e vírgula; sem quebra, aceita vírgulas). */
+function productList(raw: FormDataEntryValue | null): string[] {
+  let parts = String(raw || "").split(/[\n;]+/);
+  if (parts.length === 1) parts = parts[0].split(",");
+  return parts.map((p) => p.replace(/\s+/g, " ").trim().slice(0, 90)).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).slice(0, 15);
+}
+
 function readAnswers(f: FormData): SkinAnswers {
   return {
     pele: one(f, "pele", PELE), sensibilidade: one(f, "sensibilidade", SENSIBILIDADE), tom: one(f, "tom", TOM), idade: one(f, "idade", IDADE),
@@ -30,6 +37,7 @@ function readAnswers(f: FormData): SkinAnswers {
     ativos: many(f, "ativos", ATIVOS_USADOS), maquiagem: one(f, "maquiagem", MAQUIAGEM), sol: one(f, "sol", SOL), tempo: one(f, "tempo", TEMPO),
     orcamento: one(f, "orcamento", ORCAMENTO), gestante: f.get("gestante") === "1", dermato: f.get("dermato") === "1",
     alergias: text(f, "alergias", 160), produtos_atuais: text(f, "produtos_atuais", 240),
+    meus_produtos: productList(f.get("meus_produtos")),
   };
 }
 
@@ -50,6 +58,7 @@ function normalizeSteps(raw: unknown, prefix: "am" | "pm", max: number): SkinSte
       como_fazer: String((e as any)?.como_fazer || "").trim().slice(0, 600),
       preferir: strs((e as any)?.preferir, 6, 90), evitar: strs((e as any)?.evitar, 5, 90), exemplos: strs((e as any)?.exemplos, 4, 110),
       dias: dias.length >= 7 ? [] : dias.sort((a, b) => a - b),
+      produto: String((e as any)?.produto || "").trim().slice(0, 110), produto_nota: String((e as any)?.produto_nota || "").trim().slice(0, 260),
     });
   }
   return out;
@@ -71,6 +80,13 @@ function normalizePlan(raw: any): SkinPlan | null {
     });
   }
   const rev = Math.round(Number(raw.revisar_em_semanas));
+  const pr = raw.produtos && typeof raw.produtos === "object" ? raw.produtos : null;
+  const produtos = pr ? {
+    analise: String(pr.analise || "").trim().slice(0, 600),
+    usar: (Array.isArray(pr.usar) ? pr.usar : []).slice(0, 15).map((u: any) => ({ produto: String(u?.produto || "").trim().slice(0, 110), onde: String(u?.onde || "").trim().slice(0, 90), quando: String(u?.quando || "").trim().slice(0, 90) })).filter((u: any) => u.produto),
+    fora: (Array.isArray(pr.fora) ? pr.fora : []).slice(0, 15).map((u: any) => ({ produto: String(u?.produto || "").trim().slice(0, 110), motivo: String(u?.motivo || "").trim().slice(0, 240) })).filter((u: any) => u.produto),
+    faltam: strs(pr.faltam, 6, 180),
+  } : null;
   return {
     resumo,
     perfil: (Array.isArray(raw.perfil) ? raw.perfil : []).slice(0, 7)
@@ -79,10 +95,25 @@ function normalizePlan(raw: any): SkinPlan | null {
     prioridades: strs(raw.prioridades, 5, 140), manha, noite, dicas: strs(raw.dicas, 6, 200),
     alerta: String(raw.alerta || "").trim().slice(0, 400),
     revisar_em_semanas: Number.isFinite(rev) ? Math.min(12, Math.max(4, rev)) : 8,
+    ...(produtos && (produtos.usar.length || produtos.fora.length || produtos.faltam.length || produtos.analise) ? { produtos } : {}),
   };
 }
 
-function buildPrompt(a: SkinAnswers): string {
+function productBlock(a: SkinAnswers, nPhotos: number): string {
+  const lista = a.meus_produtos || [];
+  if (!lista.length && !nPhotos) return "";
+  return `PRODUTOS QUE A CLIENTE JÁ TEM (use-os):\n${lista.length ? lista.map((p) => `- ${p}`).join("\n") : "- (nenhum digitado)"}\n` +
+    (nPhotos ? `As ${nPhotos} imagem(ns) anexada(s) mostram embalagens e rótulos de produtos dela: identifique cada produto (nome, marca, tipo e os ativos que conseguir ler). Não invente o que não estiver legível.\n` : "") +
+    `MONTE A ROTINA A PARTIR DESSES PRODUTOS:\n` +
+    `a) Em cada etapa preencha "produto" com o nome do produto DELA que deve ser usado ali (como ela citou ou como está no rótulo) e "produto_nota" com a orientação de uso (quando, quanto, frequência, tempo de espera entre produtos).\n` +
+    `b) Monte o cronograma da semana com "dias": ativos fortes (retinoide, ácidos, esfoliantes) em dias alternados, nunca juntos no mesmo dia nem com vitamina C ácida na mesma noite; respeite a sensibilidade da pele.\n` +
+    `c) Se um produto dela não combina com a pele, é redundante, irritante ou conflita com outro, NÃO o use na rotina e liste em produtos.fora com o motivo.\n` +
+    `d) Se faltar uma etapa essencial (limpeza, hidratante, protetor solar de manhã...), deixe "produto" vazio nela e liste em produtos.faltam o tipo de produto e o ingrediente-chave a procurar (sem marca obrigatória).\n` +
+    `e) Produto que não deu para identificar: liste em produtos.fora com o motivo "não consegui identificar".\n` +
+    `f) Inclua no JSON o objeto "produtos": {"analise":"2 a 3 frases sobre o conjunto de produtos dela","usar":[{"produto":"...","onde":"Manhã ou Noite · etapa","quando":"todos os dias ou os dias da semana"}],"fora":[{"produto":"...","motivo":"..."}],"faltam":["..."]}. Cada etapa também pode trazer "produto" e "produto_nota".\n\n`;
+}
+
+function buildPrompt(a: SkinAnswers, nPhotos = 0): string {
   return (
     `Você é uma especialista em cuidados com a pele (dermocosmética e rotina de skincare), conversando com a cliente em português do Brasil, com tom acolhedor e objetivo. ` +
     `Com base nas respostas abaixo, faça um DIAGNÓSTICO da pele e monte uma ROTINA DE MANHÃ e uma ROTINA DE NOITE.\n\n` +
@@ -104,7 +135,7 @@ function buildPrompt(a: SkinAnswers): string {
     `6. Segurança: se grávida ou amamentando, NÃO inclua retinoides nem ácidos em alta concentração; use alternativas seguras e peça confirmação médica no "alerta". Se faz tratamento dermatológico ou usa isotretinoína, monte só uma rotina gentil de apoio (limpeza suave, hidratante, protetor solar, lábios), sem esfoliantes nem ativos fortes, e diga para seguir a orientação do médico. Pele muito sensível: poucos produtos e sem fragrância. Tom de pele mais escuro: cuidado com ácidos e esfoliação agressivos (risco de manchas pós-inflamatórias). Respeite alergias informadas. Recomende teste em uma pequena área antes de produtos novos.\n` +
     `7. Não faça diagnóstico médico. Se houver acne cística ou dolorosa, lesões que mudam, sangram ou não cicatrizam, ou vermelhidão persistente, indique em "alerta" procurar um dermatologista.\n` +
     `8. Em "revisar_em_semanas" informe em quantas semanas (4 a 12) ela deve reavaliar a pele e refazer o questionário.\n\n` +
-    `Responda APENAS JSON neste formato: {"resumo":"diagnóstico em 3 a 5 frases","perfil":[{"rotulo":"Tipo de pele","valor":"..."},{"rotulo":"Sensibilidade","valor":"..."},{"rotulo":"Principal necessidade","valor":"..."},{"rotulo":"Cuidado-chave","valor":"..."}],"prioridades":["..."],"manha":[{"tipo":"LIMPEZA","titulo":"...","como_fazer":"...","preferir":["..."],"evitar":["..."],"exemplos":["..."],"dias":[]}],"noite":[{"tipo":"TRATAMENTO","titulo":"...","como_fazer":"...","preferir":["..."],"evitar":["..."],"exemplos":["..."],"dias":[2,4,6]}],"dicas":["..."],"alerta":"","revisar_em_semanas":8}`
+    `` + productBlock(a, nPhotos) + `Responda APENAS JSON neste formato: {"resumo":"diagnóstico em 3 a 5 frases","perfil":[{"rotulo":"Tipo de pele","valor":"..."},{"rotulo":"Sensibilidade","valor":"..."},{"rotulo":"Principal necessidade","valor":"..."},{"rotulo":"Cuidado-chave","valor":"..."}],"prioridades":["..."],"manha":[{"tipo":"LIMPEZA","titulo":"...","como_fazer":"...","preferir":["..."],"evitar":["..."],"exemplos":["..."],"dias":[]}],"noite":[{"tipo":"TRATAMENTO","titulo":"...","como_fazer":"...","preferir":["..."],"evitar":["..."],"exemplos":["..."],"dias":[2,4,6]}],"dicas":["..."],"alerta":"","revisar_em_semanas":8}`
   );
 }
 
@@ -125,11 +156,21 @@ export async function submitSkinQuestionnaire(f: FormData) {
   if (!budget) redirect("/");
   if (!budget.ok) bounce(BACK, budget.message || "Limite de operações de IA atingido.", keep);
 
+  // Fotos dos rótulos (opcional, até 6): vão só para a leitura da IA, não ficam guardadas.
+  const photos: string[] = [];
+  for (const file of f.getAll("foto_produtos")) {
+    if (!(file instanceof File) || file.size === 0 || photos.length >= 6) continue;
+    if (!file.type.startsWith("image/")) bounce(BACK, "Envie as fotos dos produtos como imagem.", keep);
+    if (file.size > 8 * 1024 * 1024) bounce(BACK, "Uma das fotos é muito grande (limite de 8 MB).", keep);
+    photos.push(`data:${file.type};base64,${Buffer.from(await file.arrayBuffer()).toString("base64")}`);
+  }
+  answers.fotos_produtos = photos.length;
+
   let plan: SkinPlan | null = null;
   try {
-    const out = await new OpenAI({ timeout: 120000 }).responses.create({
+    const out = await new OpenAI({ timeout: 150000 }).responses.create({
       model: process.env.OPENAI_VISION_MODEL || "gpt-4.1-mini",
-      input: [{ role: "user", content: [{ type: "input_text", text: buildPrompt(answers) }] }],
+      input: [{ role: "user", content: [{ type: "input_text", text: buildPrompt(answers, photos.length) }, ...photos.map((u) => ({ type: "input_image" as const, image_url: u, detail: "auto" as const }))] }],
     });
     plan = normalizePlan(parseAiJson(out.output_text));
   } catch (e) {

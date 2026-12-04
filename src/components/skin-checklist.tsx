@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import { setSkinStep } from "@/server/skin-actions";
 
-export type ChecklistStep = { id: string; tipo: string; titulo: string; como_fazer: string; preferir: string[]; evitar: string[]; exemplos: string[]; done: boolean; note?: string };
+export type ChecklistStep = { id: string; tipo: string; titulo: string; como_fazer: string; preferir: string[]; evitar: string[]; exemplos: string[]; done: boolean; note?: string; produto?: string; produto_nota?: string; semProduto?: boolean };
 
 /** Lista de etapas do período (manhã ou noite) com marcação instantânea: o toque muda na hora e salva em segundo
  * plano; se o salvamento falhar, volta ao estado anterior e avisa. */
@@ -35,6 +35,8 @@ export default function SkinChecklist({ routineId, day, steps }: { routineId: st
       <div className="skin-body">
         <span className="hair-tag">{s.tipo}{s.note ? ` · ${s.note}` : ""}</span>
         <p className="skin-title">{s.titulo}</p>
+        {s.produto && <p className="skin-prod"><span>Use</span> <strong>{s.produto}</strong>{s.produto_nota ? <small> · {s.produto_nota}</small> : null}</p>}
+        {!s.produto && s.semProduto && <p className="skin-prod skin-prod-falta"><span>Produto a comprar</span> <small>você ainda não tem um para esta etapa</small></p>}
         <details className="hair-how">
           <summary>Como fazer e o que usar</summary>
           {s.como_fazer && <p>{s.como_fazer}</p>}

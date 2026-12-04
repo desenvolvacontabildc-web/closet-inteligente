@@ -8,6 +8,7 @@ import { parseAiJson } from "./ai-json";
 import { bumpAndCheckAiUsage } from "./limits";
 import { closetKindC, closetNote } from "./closet-type";
 import { dayStr } from "./skin-options";
+import { scheduleJokerImages } from "./joker-images";
 
 const BACK = "/looks/coringas";
 const clip = (v: unknown, n: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -81,11 +82,27 @@ export async function generateJokerSuggestions() {
   if (pieces.length === 0) bounce(BACK, "Não consegui montar as sugestões agora. Tente de novo em instantes.");
 
   const saved = await withProfile(async (c, userId) => {
-    await c.query("INSERT INTO joker_suggestions(tenant_id,user_id,month,intro,pieces) VALUES(current_setting('app.tenant_id')::uuid,$1,$2,$3,$4::jsonb) ON CONFLICT (user_id,month) DO NOTHING",
+    const ins = await c.query("INSERT INTO joker_suggestions(tenant_id,user_id,month,intro,pieces) VALUES(current_setting('app.tenant_id')::uuid,$1,$2,$3,$4::jsonb) ON CONFLICT (user_id,month) DO NOTHING RETURNING id, tenant_id",
       [userId, month, clip(parsed?.intro, 400), JSON.stringify(pieces)]);
-    return true;
+    return { userId, row: ins.rows[0] as { id: string; tenant_id: string } | undefined };
   });
   if (!saved) redirect("/");
+  // As imagens dos itens saem em segundo plano: a tela abre já com as sugestões e as fotos vão aparecendo.
+  if (saved.row) scheduleJokerImages({ userId: saved.userId, tenantId: saved.row.tenant_id }, saved.row.id);
   await flash("Suas compras coringa de " + MESES[monthNum - 1] + " estão prontas!");
+  redirect(BACK);
+}
+
+/** Tenta de novo as imagens dos itens que ainda não ficaram prontas (sem custo para a usuária). */
+export async function retryJokerImages(f: FormData) {
+  const id = String(f.get("id") || "");
+  if (!/^[0-9a-f-]{36}$/i.test(id)) bounce(BACK, "Sugestão inválida.");
+  const ctx = await withProfile(async (c, userId) => {
+    const row = (await c.query("SELECT tenant_id FROM joker_suggestions WHERE id=$1", [id])).rows[0];
+    return row ? { userId, tenantId: String(row.tenant_id) } : null;
+  });
+  if (!ctx) redirect("/");
+  scheduleJokerImages(ctx, id);
+  await flash("Gerando as imagens que faltam. Elas aparecem aqui em instantes.", "info");
   redirect(BACK);
 }
