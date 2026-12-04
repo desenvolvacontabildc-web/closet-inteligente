@@ -214,6 +214,7 @@ export default async function Home({searchParams}:{searchParams:Promise<{error?:
        {hair.state==="DUE"&&<>
          <h2>{hair.late?"Etapa pendente: ":"Sua etapa da semana: "}{STEP_TYPES[hair.step.tipo]||hair.step.tipo}</h2>
          <p className="look-meta">{hair.step.titulo}{hair.late?` (da semana ${hair.step.week})`:""}</p>
+         {hair.step.produto&&<p className="look-meta"><strong>Use:</strong> {hair.step.produto}</p>}
          {hair.step.preferir.length>0&&<p className="look-meta">Prefira produtos com {hair.step.preferir.slice(0,3).join(", ")}.</p>}
          <div className="hair-progress" aria-hidden="true"><i style={{width:`${Math.round((hair.done/hair.total)*100)}%`}}/></div>
          <div className="action-row">

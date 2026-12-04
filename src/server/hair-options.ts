@@ -83,13 +83,17 @@ export type Answers = {
   elasticidade: string; porosidade: string; lavagem: string; calor: string; sol: string;
   objetivos: string[]; vezes_semana: string; orcamento: string;
   gestante: boolean; alergias: string; produtos_atuais: string;
+  /** Produtos de cabelo que a usuária já tem; o ciclo é montado a partir deles. */
+  meus_produtos?: string[]; fotos_produtos?: number;
 };
 
-export type HairStep = { id: string; tipo: string; titulo: string; como_fazer: string; preferir: string[]; evitar: string[]; exemplos: string[] };
+export type HairStep = { id: string; tipo: string; titulo: string; como_fazer: string; preferir: string[]; evitar: string[]; exemplos: string[]; produto?: string; produto_nota?: string };
+export type HairProducts = { analise: string; usar: { produto: string; onde: string; quando: string }[]; fora: { produto: string; motivo: string }[]; faltam: string[] };
 export type HairWeek = { numero: number; foco: string; etapas: HairStep[] };
 export type HairPlan = {
   resumo: string; perfil: { rotulo: string; valor: string }[]; prioridades: string[];
   justificativa_periodo: string; semanas: HairWeek[]; dicas: string[]; alerta: string;
+  produtos?: HairProducts;
 };
 
 export function labelOf(opts: Opt[], value: string): string {

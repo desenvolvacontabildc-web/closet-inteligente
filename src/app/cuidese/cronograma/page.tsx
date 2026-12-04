@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { withProfile } from "@/server/profile-session";
 import { submitHairQuestionnaire, toggleHairStep } from "@/server/hair-actions";
 import SubmitButton from "@/components/submit-button";
+import PhotoPicker from "@/components/photo-picker";
 import { DraftForm, ClearDraft } from "@/components/draft-form";
 import CuidesePaywall from "@/components/cuidese-paywall";
 import { cuideseAccess, extraPricing } from "@/server/extras";
@@ -30,8 +31,16 @@ function Question({ title, hint, children }: { title: string; hint?: string; chi
   </div>;
 }
 
-function Questionnaire({ d, again }: { d: Partial<Answers>; again: boolean }) {
+function Questionnaire({ d, again, products }: { d: Partial<Answers>; again: boolean; products?: boolean }) {
   return <DraftForm storageKey="draft:cronograma" action={submitHairQuestionnaire} className="form">
+    <section className={products ? "card start-card" : "card"}>
+      <h2>Já tem produtos de cabelo? Eu monto o cronograma com eles</h2>
+      <p className="look-meta">Liste ou fotografe os rótulos do que você usa hoje. Eu identifico cada produto, monto o ciclo semana a semana com o que você já tem, digo qual usar em cada etapa, o que não serve para o seu cabelo e o que falta.</p>
+      <label>Seus produtos (um por linha, opcional)
+        <textarea name="meus_produtos" rows={5} maxLength={900} defaultValue={(d.meus_produtos || []).join("\n")} placeholder={"Shampoo para cabelos cacheados\nMáscara de hidratação com pantenol\nAmpola de reconstrução\nLeave-in com protetor térmico"} />
+      </label>
+      <PhotoPicker name="foto_produtos" multiple max={6} optional label="Ou fotografe os rótulos (até 6 fotos, opcional)" hint="Pode mandar várias de uma vez. Uma foto por produto, com o nome bem visível." />
+    </section>
     <Question title="Como é o seu cabelo?"><Chips name="fio" options={FIO} value={d.fio} /></Question>
     <Question title="Espessura dos fios"><Chips name="espessura" options={ESPESSURA} value={d.espessura} /></Question>
     <Question title="Comprimento"><Chips name="comprimento" options={COMPRIMENTO} value={d.comprimento} /></Question>
@@ -66,7 +75,7 @@ function Questionnaire({ d, again }: { d: Partial<Answers>; again: boolean }) {
 
 const dm = (d: Date) => d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
 
-export default async function Cronograma({ searchParams }: { searchParams: Promise<{ error?: string; novo?: string; f_a?: string }> }) {
+export default async function Cronograma({ searchParams }: { searchParams: Promise<{ error?: string; novo?: string; f_a?: string; produtos?: string }> }) {
   if (await kidCloset()) return <main className="shell narrow"><a href="/home">← Início</a><h1>"Cronograma capilar"</h1><p>Este recurso é para closets feminino e masculino. No closet infantil ele fica desativado, para cuidar da privacidade das crianças.</p></main>;
   const sp = await searchParams;
   const data = await withProfile(async (c, userId) => {
@@ -104,7 +113,7 @@ export default async function Cronograma({ searchParams }: { searchParams: Promi
             : "Responda algumas perguntas e eu monto o seu cronograma de hidratação, nutrição e reconstrução, com os ingredientes certos para cada etapa."}
       </p>
       {sp.error && <p role="alert" className="trial-banner">{sp.error}</p>}
-      <Questionnaire d={defaults} again={!!cycles.length} />
+      <Questionnaire d={defaults} again={!!cycles.length} products={sp.produtos === "1"} />
       {active && <p><Link href="/cuidese/cronograma">Voltar ao ciclo atual</Link></p>}
     </main>;
   }
@@ -151,6 +160,25 @@ export default async function Cronograma({ searchParams }: { searchParams: Promi
       <p><strong>{doneCount} de {total}</strong> etapas feitas · semana {week} de {active.weeks}</p>
     </section>
 
+    {plan.produtos && <section className="card">
+      <h2>Seus produtos no ciclo</h2>
+      {plan.produtos.analise && <p>{plan.produtos.analise}</p>}
+      {plan.produtos.usar.length > 0 && <ul>{plan.produtos.usar.map((u, i) => <li key={i}><strong>{u.produto}</strong>{u.onde ? ` · ${u.onde}` : ""}{u.quando ? ` · ${u.quando}` : ""}</li>)}</ul>}
+      {plan.produtos.fora.length > 0 && <><p className="hair-q-title">Ficam fora do cronograma</p><ul>{plan.produtos.fora.map((u, i) => <li key={i}><strong>{u.produto}</strong>: {u.motivo}</li>)}</ul></>}
+      {plan.produtos.faltam.length > 0 && <><p className="hair-q-title">O que falta comprar</p><ul>{plan.produtos.faltam.map((u, i) => <li key={i}>{u}</li>)}</ul></>}
+    </section>}
+
+    <section className="card">
+      <h2>Resumo do ciclo</h2>
+      <p className="look-meta">Semana a semana, o que usar{plan.produtos ? ", com os seus produtos" : ""}.</p>
+      <div className="adm-scroll"><table className="adm-table"><thead><tr><th>Semana</th><th>Etapas</th></tr></thead><tbody>
+        {plan.semanas.map((w) => <tr key={w.numero}>
+          <td><strong>{w.numero}</strong></td>
+          <td>{w.etapas.map((e) => `${STEP_TYPES[e.tipo] || e.tipo}${e.produto ? ` (${e.produto})` : ""}`).join(" · ")}</td>
+        </tr>)}
+      </tbody></table></div>
+    </section>
+
     {plan.semanas.map((w) => {
       const wDone = w.etapas.filter((e) => done.has(e.id)).length;
       return <details key={w.numero} id={`semana-${w.numero}`} className="hair-week" open={w.numero === week}>
@@ -163,6 +191,8 @@ export default async function Cronograma({ searchParams }: { searchParams: Promi
           return <div key={e.id} className={`hair-step${at ? " done" : ""}`}>
             <span className="hair-tag">{STEP_TYPES[e.tipo] || e.tipo}</span>
             <p className="hair-step-title">{e.titulo}</p>
+            {e.produto && <p className="skin-prod"><span>Use</span> <strong>{e.produto}</strong>{e.produto_nota ? <small> · {e.produto_nota}</small> : null}</p>}
+            {!e.produto && plan.produtos && <p className="skin-prod skin-prod-falta"><span>Produto a comprar</span> <small>você ainda não tem um para esta etapa</small></p>}
             <form action={toggleHairStep}>
               <input type="hidden" name="cycle_id" value={active.id} />
               <input type="hidden" name="step_id" value={e.id} />
@@ -186,6 +216,7 @@ export default async function Cronograma({ searchParams }: { searchParams: Promi
     </section>}
 
     {!finished && <p><Link href="/cuidese/cronograma?novo=1">Refazer o questionário agora</Link></p>}
+    <p><Link href="/cuidese/cronograma?novo=1&produtos=1">Montar o cronograma com os produtos que eu já uso</Link></p>
 
     {cycles.filter((x: any) => x.status === "COMPLETED").length > 0 && <details className="card">
       <summary>Ciclos anteriores</summary>

@@ -23,6 +23,13 @@ const many = (f: FormData, name: string, opts: Opt[], max = 12): string[] =>
   f.getAll(name).map(String).filter((v, i, a) => opts.some((o) => o.value === v) && a.indexOf(v) === i).slice(0, max);
 const text = (f: FormData, name: string, max: number): string => String(f.get(name) || "").replace(/\s+/g, " ").trim().slice(0, max);
 
+/** Lista de produtos digitada (um por linha, ou separados por ponto e vírgula; sem quebra, aceita vírgulas). */
+function productList(raw: FormDataEntryValue | null): string[] {
+  let parts = String(raw || "").split(/[\n;]+/);
+  if (parts.length === 1) parts = parts[0].split(",");
+  return parts.map((p) => p.replace(/\s+/g, " ").trim().slice(0, 90)).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).slice(0, 15);
+}
+
 function readAnswers(f: FormData): Answers {
   return {
     fio: one(f, "fio", FIO), espessura: one(f, "espessura", ESPESSURA), comprimento: one(f, "comprimento", COMPRIMENTO),
@@ -31,6 +38,7 @@ function readAnswers(f: FormData): Answers {
     lavagem: one(f, "lavagem", LAVAGEM), calor: one(f, "calor", CALOR), sol: one(f, "sol", SOL),
     objetivos: many(f, "objetivos", OBJETIVOS, 3), vezes_semana: one(f, "vezes_semana", VEZES_SEMANA), orcamento: one(f, "orcamento", ORCAMENTO),
     gestante: f.get("gestante") === "1", alergias: text(f, "alergias", 160), produtos_atuais: text(f, "produtos_atuais", 240),
+    meus_produtos: productList(f.get("meus_produtos")),
   };
 }
 
@@ -52,6 +60,7 @@ function normalizePlan(raw: any, vezes: number): HairPlan | null {
         id: `s${numero}-${etapas.length + 1}`, tipo, titulo,
         como_fazer: String(e?.como_fazer || "").trim().slice(0, 700),
         preferir: strs(e?.preferir, 6, 90), evitar: strs(e?.evitar, 5, 90), exemplos: strs(e?.exemplos, 4, 110),
+        produto: String(e?.produto || "").trim().slice(0, 110), produto_nota: String(e?.produto_nota || "").trim().slice(0, 260),
       });
     }
     if (etapas.length) semanas.push({ numero, foco: String(w?.foco || "").trim().slice(0, 140), etapas });
@@ -59,6 +68,13 @@ function normalizePlan(raw: any, vezes: number): HairPlan | null {
   if (semanas.length < 3) return null;
   const resumo = String(raw.resumo || "").trim().slice(0, 1200);
   if (!resumo) return null;
+  const pr = raw.produtos && typeof raw.produtos === "object" ? raw.produtos : null;
+  const produtos = pr ? {
+    analise: String(pr.analise || "").trim().slice(0, 600),
+    usar: (Array.isArray(pr.usar) ? pr.usar : []).slice(0, 15).map((u: any) => ({ produto: String(u?.produto || "").trim().slice(0, 110), onde: String(u?.onde || "").trim().slice(0, 90), quando: String(u?.quando || "").trim().slice(0, 90) })).filter((u: any) => u.produto),
+    fora: (Array.isArray(pr.fora) ? pr.fora : []).slice(0, 15).map((u: any) => ({ produto: String(u?.produto || "").trim().slice(0, 110), motivo: String(u?.motivo || "").trim().slice(0, 240) })).filter((u: any) => u.produto),
+    faltam: strs(pr.faltam, 6, 180),
+  } : null;
   return {
     resumo,
     perfil: (Array.isArray(raw.perfil) ? raw.perfil : []).slice(0, 7)
@@ -67,10 +83,25 @@ function normalizePlan(raw: any, vezes: number): HairPlan | null {
     prioridades: strs(raw.prioridades, 5, 140),
     justificativa_periodo: String(raw.justificativa_periodo || "").trim().slice(0, 700),
     semanas, dicas: strs(raw.dicas, 6, 200), alerta: String(raw.alerta || "").trim().slice(0, 400),
+    ...(produtos && (produtos.usar.length || produtos.fora.length || produtos.faltam.length || produtos.analise) ? { produtos } : {}),
   };
 }
 
-function buildPrompt(a: Answers): string {
+function productBlock(a: Answers, nPhotos: number): string {
+  const lista = a.meus_produtos || [];
+  if (!lista.length && !nPhotos) return "";
+  return `PRODUTOS DE CABELO QUE A CLIENTE JÁ TEM (use-os):\n${lista.length ? lista.map((p) => `- ${p}`).join("\n") : "- (nenhum digitado)"}\n` +
+    (nPhotos ? `As ${nPhotos} imagem(ns) anexada(s) mostram embalagens e rótulos dos produtos dela: identifique cada produto (nome, marca, tipo, se é shampoo, condicionador, máscara, ampola, leave-in, óleo, protetor térmico etc., e os ativos que conseguir ler). Não invente o que não estiver legível.\n` : "") +
+    `MONTE O CRONOGRAMA A PARTIR DESSES PRODUTOS:\n` +
+    `a) Em cada etapa preencha "produto" com o produto DELA mais adequado àquela etapa (hidratação, nutrição, reconstrução...) e "produto_nota" com a orientação de uso: quanto aplicar, tempo de pausa, enxágue e qual shampoo, condicionador ou leave-in dela usar antes e depois.\n` +
+    `b) Distribua os produtos ao longo das semanas alternando hidratação, nutrição e reconstrução conforme a necessidade do fio, sem exagerar na reconstrução (proteínas) para não ressecar; respeite o limite de vezes por semana.\n` +
+    `c) Se um produto dela não serve (muito agressivo para o couro cabeludo, redundante, incompatível com a química ou com a porosidade), NÃO o use e liste em produtos.fora com o motivo.\n` +
+    `d) Se faltar um tipo de produto importante para o objetivo ou para o cabelo (por exemplo uma máscara de reconstrução, um protetor térmico para quem usa calor, um shampoo adequado ao couro), deixe "produto" vazio na etapa que depende dele e liste em produtos.faltam o tipo de produto e os componentes-chave a procurar (sem marca obrigatória).\n` +
+    `e) Produto que não deu para identificar: liste em produtos.fora com o motivo "não consegui identificar".\n` +
+    `f) Inclua no JSON o objeto "produtos": {"analise":"2 a 3 frases sobre o conjunto de produtos dela","usar":[{"produto":"...","onde":"Semana ou etapa em que entra","quando":"frequência"}],"fora":[{"produto":"...","motivo":"..."}],"faltam":["..."]}. Cada etapa também pode trazer "produto" e "produto_nota".\n\n`;
+}
+
+function buildPrompt(a: Answers, nPhotos = 0): string {
   const vezes = Number(a.vezes_semana) || 2;
   return (
     `Você é uma especialista em cuidados capilares (tricologia estética e cronograma capilar), conversando com a cliente em português do Brasil, com tom acolhedor e objetivo. ` +
@@ -93,7 +124,7 @@ function buildPrompt(a: Answers): string {
     `4. Em cada etapa, informe: "titulo" curto; "como_fazer" com o passo a passo prático (quantidade, tempo de pausa, enxágue); "preferir" com 3 a 5 componentes ou ativos que o produto deve conter (ex.: na hidratação, pantenol, ureia, glicerina, aloe vera, ácido hialurônico; na nutrição, óleos e manteigas como argan, karité, coco, murumuru, ceramidas; na reconstrução, aminoácidos, queratina hidrolisada, proteínas de arroz ou trigo, colágeno); "evitar" com 1 a 3 itens (ingredientes ou práticas) para o caso dela; "exemplos" com até 3 tipos de produto ou linhas de referência do mercado brasileiro adequadas ao orçamento (apenas sugestões; a cliente deve conferir o rótulo).\n` +
     `5. Respeite alergias, gravidez, química recente e sensibilidade do couro cabeludo. Não faça diagnóstico médico: se houver queda intensa, descamação persistente ou irritação, indique no campo "alerta" procurar um dermatologista ou tricologista.\n` +
     `6. Seja realista e específica para este cabelo; nada genérico.\n\n` +
-    `Responda APENAS JSON neste formato: {"resumo":"diagnóstico em 3 a 5 frases","perfil":[{"rotulo":"Tipo de fio","valor":"..."},{"rotulo":"Porosidade","valor":"..."},{"rotulo":"Elasticidade","valor":"..."},{"rotulo":"Couro cabeludo","valor":"..."},{"rotulo":"Necessidade principal","valor":"..."}],"prioridades":["..."],"total_semanas":6,"justificativa_periodo":"...","semanas":[{"numero":1,"foco":"...","etapas":[{"tipo":"HIDRATACAO","titulo":"...","como_fazer":"...","preferir":["..."],"evitar":["..."],"exemplos":["..."]}]}],"dicas":["..."],"alerta":""}`
+    `` + productBlock(a, nPhotos) + `Responda APENAS JSON neste formato: {"resumo":"diagnóstico em 3 a 5 frases","perfil":[{"rotulo":"Tipo de fio","valor":"..."},{"rotulo":"Porosidade","valor":"..."},{"rotulo":"Elasticidade","valor":"..."},{"rotulo":"Couro cabeludo","valor":"..."},{"rotulo":"Necessidade principal","valor":"..."}],"prioridades":["..."],"total_semanas":6,"justificativa_periodo":"...","semanas":[{"numero":1,"foco":"...","etapas":[{"tipo":"HIDRATACAO","titulo":"...","como_fazer":"...","preferir":["..."],"evitar":["..."],"exemplos":["..."]}]}],"dicas":["..."],"alerta":""}`
   );
 }
 
@@ -116,11 +147,21 @@ export async function submitHairQuestionnaire(f: FormData) {
   if (!budget.ok) bounce(BACK, budget.message || "Limite de operações de IA atingido.", keep);
 
   // Fase 2: IA.
+  // Fotos dos rótulos (opcional, até 6): vão só para a leitura da IA, não ficam guardadas.
+  const photos: string[] = [];
+  for (const file of f.getAll("foto_produtos")) {
+    if (!(file instanceof File) || file.size === 0 || photos.length >= 6) continue;
+    if (!file.type.startsWith("image/")) bounce(BACK, "Envie as fotos dos produtos como imagem.", keep);
+    if (file.size > 8 * 1024 * 1024) bounce(BACK, "Uma das fotos é muito grande (limite de 8 MB).", keep);
+    photos.push(`data:${file.type};base64,${Buffer.from(await file.arrayBuffer()).toString("base64")}`);
+  }
+  answers.fotos_produtos = photos.length;
+
   let plan: HairPlan | null = null;
   try {
-    const out = await new OpenAI({ timeout: 120000 }).responses.create({
+    const out = await new OpenAI({ timeout: 150000 }).responses.create({
       model: process.env.OPENAI_VISION_MODEL || "gpt-4.1-mini",
-      input: [{ role: "user", content: [{ type: "input_text", text: buildPrompt(answers) }] }],
+      input: [{ role: "user", content: [{ type: "input_text", text: buildPrompt(answers, photos.length) }, ...photos.map((u) => ({ type: "input_image" as const, image_url: u, detail: "auto" as const }))] }],
     });
     plan = normalizePlan(parseAiJson(out.output_text), Number(answers.vezes_semana) || 2);
   } catch (e) {

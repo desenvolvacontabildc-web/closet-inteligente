@@ -83,7 +83,7 @@ export async function remindersFor(userId: string, hour: number, force = false):
       }
       if (wantHair) {
         const h = await hairReminder(c);
-        if (h?.state === "DUE") out.push({ kind: "HAIR_DUE", title: h.late ? "Etapa do cabelo atrasada" : "Hoje é dia de cuidar do cabelo", body: `${h.step.titulo} (semana ${h.week} de ${h.weeks}).`, url: "/cuidese/cronograma" });
+        if (h?.state === "DUE") out.push({ kind: "HAIR_DUE", title: h.late ? "Etapa do cabelo atrasada" : "Hoje é dia de cuidar do cabelo", body: `${h.step.titulo}${h.step.produto ? `. Use ${h.step.produto}` : ""} (semana ${h.week} de ${h.weeks}).`, url: "/cuidese/cronograma" });
       }
     });
   }
