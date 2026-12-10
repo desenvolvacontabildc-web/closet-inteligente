@@ -10,6 +10,7 @@ import { resolveAccent } from "./accent";
 import { bounce } from "./action-error";
 import { generateBodyAvatar } from "./avatar-actions";
 import { loginKeys, loginBlocked, loginFailed, loginOk } from "./rate-limit";
+import { cancelPreapproval } from "./mercadopago";
 const store=new Client({endPoint:(process.env.S3_ENDPOINT||"http://storage:9000").replace(/^https?:\/\//,'').split(':')[0],port:9000,useSSL:false,accessKey:process.env.S3_ACCESS_KEY_ID||"closet-web",secretKey:process.env.S3_SECRET_ACCESS_KEY||""});
 const scrypt=promisify(sc), hash=(v:string)=>createHash("sha256").update(v).digest("hex");
 async function makeHash(p:string){if(p.length<6)throw new Error("A senha deve ter pelo menos 6 caracteres.");const salt=randomBytes(16),key=await scrypt(p,salt,64) as Buffer;return `scrypt$${salt.toString("hex")}$${key.toString("hex")}`}
@@ -48,6 +49,42 @@ export async function login(f:FormData){const email=String(f.get("email")||"").t
 export async function logout(){
   await withProfile(async c => { await c.query("DELETE FROM auth_sessions WHERE token_hash=current_setting('app.session_hash')"); return true; }, { allowSuspended: true });
   (await cookies()).delete(SESSION_COOKIE); redirect("/");
+}
+/** Excluir a conta (e todos os closets dela): pede a senha e a palavra EXCLUIR, cancela a cobrança no cartão, apaga o banco e as fotos. */
+export async function deleteAccount(f:FormData){
+  const password=String(f.get("password")||""),confirm=String(f.get("confirm")||"").trim().toUpperCase();
+  if(confirm!=="EXCLUIR")bounce("/perfil","Para excluir a conta, digite EXCLUIR no campo de confirmação.");
+  const ctx=await withProfile(async(c,userId)=>{
+    const o=(await c.query("SELECT * FROM account_owner_login($1)",[userId])).rows[0];
+    const family=(await c.query("SELECT user_id FROM my_family($1)",[userId])).rows.map((r:any)=>String(r.user_id));
+    const cards:string[]=[];
+    for(const id of family){const s=(await c.query("SELECT * FROM my_card_subscription($1)",[id])).rows[0];if(s?.preapproval_id)cards.push(String(s.preapproval_id))}
+    return {o,cards};
+  },{allowSuspended:true});
+  if(!ctx||!ctx.o)redirect("/");
+  const h=await headers(),ip=(h.get("x-real-ip")||(h.get("x-forwarded-for")||"").split(",")[0]||"").trim(),keys=loginKeys(String(ctx.o.email),ip);
+  if(loginBlocked(keys))bounce("/perfil","Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.");
+  if(!(await checkHash(password,ctx.o.password_hash))){loginFailed(keys);bounce("/perfil","Senha incorreta. A conta não foi excluída.")}
+  loginOk(keys);
+  // Cartão: cancela a cobrança recorrente ANTES de apagar, senão ela continuaria cobrando uma conta que não existe mais.
+  for(const id of ctx.cards){
+    try{await cancelPreapproval(id)}
+    catch(e){console.error("deleteAccount: cancelar cartão falhou:",e);bounce("/perfil","Não foi possível cancelar a cobrança do cartão agora, então nada foi excluído. Tente de novo em instantes ou fale com a gente pelo WhatsApp.")}
+  }
+  let fileKeys:string[]=[];
+  try{
+    const out=await withProfile(async(c,userId)=>(await c.query("SELECT delete_account($1) k",[userId])).rows[0].k as string[],{allowSuspended:true});
+    fileKeys=out||[];
+  }catch(e){
+    console.error("deleteAccount falhou:",e);
+    const msg=(e as any)?.code==="P0001"?String((e as any).message):"Não foi possível excluir a conta agora. Tente de novo em instantes ou fale com a gente pelo WhatsApp.";
+    bounce("/perfil",msg);
+  }
+  // Fotos no armazenamento: melhor esforço (o banco já foi apagado; sobra de arquivo sem dono não expõe nada).
+  const bucket=process.env.S3_BUCKET||"closet-private";
+  for(let i=0;i<fileKeys.length;i+=20)await Promise.allSettled(fileKeys.slice(i,i+20).map(k=>store.removeObject(bucket,k)));
+  (await cookies()).delete(SESSION_COOKIE);
+  redirect("/?conta=excluida");
 }
 export async function saveOnboarding(f:FormData){
   const fields=["feeling","avoid","routine","style","accent","tone"];

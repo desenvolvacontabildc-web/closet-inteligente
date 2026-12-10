@@ -39,7 +39,7 @@ export default function Privacidade(){return <main className="shell narrow">
 <p>Enquanto sua conta estiver ativa. Se você pedir o cancelamento, apagamos sua conta e seus dados; o que estiver nas cópias de segurança diárias deixa de existir quando elas forem substituídas, em até 14 dias.</p>
 
 <h2>7. Seus direitos</h2>
-<p>Conforme a LGPD, você pode a qualquer momento solicitar: acesso aos seus dados, correção de informações incorretas, exclusão da sua conta e dos seus dados, exportação dos seus dados e retirada do seu consentimento. Nesta fase de teste, isso é feito diretamente com a administradora; ainda não há botão de autoatendimento no aplicativo.</p>
+<p>Conforme a LGPD, você pode a qualquer momento solicitar: acesso aos seus dados, correção de informações incorretas, exclusão da sua conta e dos seus dados, exportação dos seus dados e retirada do seu consentimento. Você mesma pode <strong>excluir a sua conta e todos os seus dados</strong> a qualquer momento, em <strong>Perfil → Excluir minha conta</strong> (veja também <a href="/excluir-conta">como excluir a conta</a>). Para os demais pedidos, fale com a administradora.</p>
 
 <h2>8. Fotos de outras pessoas e menores de idade</h2>
 <p>Este serviço não é destinado a menores de 18 anos. Envie apenas fotos suas e das suas peças. Se uma foto tiver outras pessoas, especialmente crianças, prefira recortá-la ou não enviá-la: o aplicativo não precisa delas, e a responsabilidade por ter autorização para fotos de terceiros é de quem as envia.</p>

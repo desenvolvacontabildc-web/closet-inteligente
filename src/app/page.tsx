@@ -2,8 +2,8 @@ import { SUPPORT_URL, SUPPORT_PHONE, WAITLIST_URL } from "@/components/support";
 import { register, login } from "@/server/auth-actions";
 import { getPool } from "@/server/db";
 const LOGIN_ERRORS = ["credentials", "blocked", "trial_expired", "wait"];
-export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string; ref?: string; cupom?: string }> }) {
-  const { error, ref, cupom } = await searchParams;
+export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string; ref?: string; cupom?: string; conta?: string }> }) {
+  const { error, ref, cupom, conta } = await searchParams;
   const cupomOk = /^[A-Za-z0-9_-]{3,32}$/.test(cupom || "") ? cupom!.toLowerCase() : "";
   const registerError = error && !LOGIN_ERRORS.includes(error) ? error : null;
   let inviteOnly = true;
@@ -17,6 +17,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
       <p>Comece com seu perfil e receba uma experiência feita para o seu jeito.</p>
       <p>Não é só um closet: é um estilo que evolui com você -- looks pensados pro seu dia, sugestões que melhoram com o uso, e recompensas por continuar ativa (créditos de bônus no cadastro, em marcos de uso e quando você indica uma amiga).</p>
     </section>
+    {conta === "excluida" && <p role="status" className="trial-banner">Sua conta e os seus dados foram excluídos. Obrigada por ter passado por aqui. Se um dia quiser voltar, é só criar uma conta nova.</p>}
     <div className="cards">
       <form action={register} className="card" id="criar-conta">
         <h2>Criar conta</h2>

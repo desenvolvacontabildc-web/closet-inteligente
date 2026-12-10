@@ -2,7 +2,7 @@ import { SUPPORT_URL, SUPPORT_PHONE } from "@/components/support";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { withProfile } from "@/server/profile-session";
-import { logout } from "@/server/auth-actions";
+import { logout, deleteAccount } from "@/server/auth-actions";
 import { saveWhatsapp } from "@/server/whatsapp-actions";
 import { uploadAvatar, setBodyAvatarReference, setDefaultVisualStyle, setCity } from "@/server/avatar-actions";
 import { mySubscription, PLAN_LABEL } from "@/server/limits";
@@ -180,5 +180,18 @@ export default async function Perfil({searchParams}:{searchParams:Promise<{error
     <div className="card"><h2>Precisa de ajuda?</h2><p className="look-meta">Dúvida, problema ou sugestão? Fale com a gente pelo WhatsApp.</p><a className="trip-btn" href={SUPPORT_URL} target="_blank" rel="noreferrer">Falar no WhatsApp {SUPPORT_PHONE}</a></div>
 
     <form action={logout}><button className="link">Sair da conta</button></form>
+
+    <div className="card danger-zone" id="excluir">
+      <h2>Excluir minha conta</h2>
+      <p className="look-meta">Apaga de vez a sua conta e {family.length > 1 ? "todos os seus closets" : "o seu closet"}: peças, fotos, looks, respostas dos questionários, assinatura e histórico de pagamentos. <strong>Não dá para desfazer.</strong> Se você paga no cartão, a cobrança é cancelada antes. Cópias de segurança deixam de existir em até 14 dias.</p>
+      <details className="more">
+        <summary>Quero excluir minha conta</summary>
+        <form action={deleteAccount} className="form">
+          <label>Sua senha<input name="password" type="password" autoComplete="current-password" required /></label>
+          <label>Para confirmar, digite EXCLUIR<input name="confirm" autoComplete="off" autoCapitalize="characters" required placeholder="EXCLUIR" /></label>
+          <SubmitButton pendingText="Excluindo...">Excluir minha conta para sempre</SubmitButton>
+        </form>
+      </details>
+    </div>
   </main>;
 }
