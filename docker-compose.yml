@@ -25,6 +25,7 @@ services:
       MERCADOPAGO_WEBHOOK_SECRET: ${MERCADOPAGO_WEBHOOK_SECRET:-}
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      CENTRAL_READ_TOKEN: ${CENTRAL_READ_TOKEN:-}
     depends_on:
       migrate:
         condition: service_completed_successfully
