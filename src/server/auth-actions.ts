@@ -11,6 +11,7 @@ import { bounce } from "./action-error";
 import { generateBodyAvatar } from "./avatar-actions";
 import { loginKeys, loginBlocked, loginFailed, loginOk } from "./rate-limit";
 import { cancelPreapproval } from "./mercadopago";
+import { flash } from "./flash";
 const store=new Client({endPoint:(process.env.S3_ENDPOINT||"http://storage:9000").replace(/^https?:\/\//,'').split(':')[0],port:9000,useSSL:false,accessKey:process.env.S3_ACCESS_KEY_ID||"closet-web",secretKey:process.env.S3_SECRET_ACCESS_KEY||""});
 const scrypt=promisify(sc), hash=(v:string)=>createHash("sha256").update(v).digest("hex");
 async function makeHash(p:string){if(p.length<6)throw new Error("A senha deve ter pelo menos 6 caracteres.");const salt=randomBytes(16),key=await scrypt(p,salt,64) as Buffer;return `scrypt$${salt.toString("hex")}$${key.toString("hex")}`}
@@ -85,6 +86,23 @@ export async function deleteAccount(f:FormData){
   for(let i=0;i<fileKeys.length;i+=20)await Promise.allSettled(fileKeys.slice(i,i+20).map(k=>store.removeObject(bucket,k)));
   (await cookies()).delete(SESSION_COOKIE);
   redirect("/?conta=excluida");
+}
+/** Trocar a própria senha: confere a senha atual (com limite de tentativas) e encerra as outras sessões. */
+export async function changePassword(f:FormData){
+  const cur=String(f.get("current")||""),next=String(f.get("next")||""),again=String(f.get("again")||"");
+  if(next.length<6)bounce("/perfil","A nova senha deve ter pelo menos 6 caracteres.");
+  if(next!==again)bounce("/perfil","A confirmação não confere com a nova senha.");
+  const o=await withProfile(async(c,userId)=>(await c.query("SELECT * FROM account_owner_login($1)",[userId])).rows[0],{allowSuspended:true});
+  if(!o)redirect("/");
+  const h=await headers(),ip=(h.get("x-real-ip")||(h.get("x-forwarded-for")||"").split(",")[0]||"").trim(),keys=loginKeys(String(o.email),ip);
+  if(loginBlocked(keys))bounce("/perfil","Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.");
+  if(!(await checkHash(cur,o.password_hash))){loginFailed(keys);bounce("/perfil","A senha atual está incorreta.")}
+  loginOk(keys);
+  const nh=await makeHash(next);
+  try{await withProfile(async(c,userId)=>{await c.query("SELECT change_my_password($1,$2)",[userId,nh]);return true},{allowSuspended:true})}
+  catch(e){console.error("changePassword falhou:",e);bounce("/perfil","Não foi possível trocar a senha agora. Tente de novo em instantes.")}
+  await flash("Senha alterada. Use a nova senha no próximo acesso.");
+  redirect("/perfil");
 }
 export async function saveOnboarding(f:FormData){
   const fields=["feeling","avoid","routine","style","accent","tone"];

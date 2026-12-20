@@ -2,7 +2,7 @@ import { SUPPORT_URL, SUPPORT_PHONE } from "@/components/support";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { withProfile } from "@/server/profile-session";
-import { logout, deleteAccount } from "@/server/auth-actions";
+import { logout, deleteAccount, changePassword } from "@/server/auth-actions";
 import { saveWhatsapp } from "@/server/whatsapp-actions";
 import { uploadAvatar, setBodyAvatarReference, setDefaultVisualStyle, setCity } from "@/server/avatar-actions";
 import { mySubscription, PLAN_LABEL } from "@/server/limits";
@@ -178,6 +178,19 @@ export default async function Perfil({searchParams}:{searchParams:Promise<{error
       <SubmitButton pendingText="Salvando...">Salvar WhatsApp</SubmitButton>
     </form>
     <div className="card"><h2>Precisa de ajuda?</h2><p className="look-meta">Dúvida, problema ou sugestão? Fale com a gente pelo WhatsApp.</p><a className="trip-btn" href={SUPPORT_URL} target="_blank" rel="noreferrer">Falar no WhatsApp {SUPPORT_PHONE}</a></div>
+
+    <div className="card" id="senha">
+      <h2>Alterar minha senha</h2>
+      <details className="more">
+        <summary>Trocar a senha</summary>
+        <form action={changePassword} className="form">
+          <label>Senha atual<input name="current" type="password" autoComplete="current-password" required /></label>
+          <label>Nova senha (mínimo 6 caracteres)<input name="next" type="password" minLength={6} autoComplete="new-password" required /></label>
+          <label>Repita a nova senha<input name="again" type="password" minLength={6} autoComplete="new-password" required /></label>
+          <SubmitButton pendingText="Salvando...">Salvar nova senha</SubmitButton>
+        </form>
+      </details>
+    </div>
 
     <form action={logout}><button className="link">Sair da conta</button></form>
 

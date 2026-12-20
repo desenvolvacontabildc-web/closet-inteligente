@@ -1,4 +1,4 @@
-import { SUPPORT_URL, SUPPORT_PHONE, WAITLIST_URL } from "@/components/support";
+import { SUPPORT_URL, SUPPORT_PHONE, WAITLIST_URL, FORGOT_URL, ADMIN_HELP_URL } from "@/components/support";
 import { register, login } from "@/server/auth-actions";
 import { getPool } from "@/server/db";
 const LOGIN_ERRORS = ["credentials", "blocked", "trial_expired", "wait"];
@@ -37,10 +37,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
         <h2>Já tenho conta</h2>
         {error === "credentials" && <p role="alert">E-mail ou senha inválidos.</p>}
         {error === "wait" && <p role="alert">Muitas tentativas seguidas. Por segurança, aguarde alguns minutos e tente de novo.</p>}
-        {error === "blocked" && <p role="alert">Acesso bloqueado. Fale com a equipe do Closet.</p>}
-        <label>E-mail<input name="email" type="email" required /></label>
-        <label>Senha<input name="password" type="password" required /></label>
+        {error === "blocked" && <p role="alert">Acesso bloqueado. Fale com a administradora pelo botão abaixo.</p>}
+        <label>E-mail<input name="email" type="email" required autoComplete="username" /></label>
+        <label>Senha<input name="password" type="password" required autoComplete="current-password" /></label>
         <button>Entrar</button>
+        <p className="look-meta"><a href={FORGOT_URL} target="_blank" rel="noreferrer">Esqueci minha senha</a> · <a href={ADMIN_HELP_URL} target="_blank" rel="noreferrer">Falar com a administradora</a></p>
+        <p className="look-meta">Esqueceu a senha? Chame a administradora pelo WhatsApp com o e-mail do seu cadastro: ela gera uma senha temporária para você entrar e trocar depois.</p>
       </form>
     </div>
     <footer className="landing-foot"><span>© Closet Inteligente</span><a href="/termos">Termos de Uso</a><a href="/privacidade">Privacidade</a><a href={SUPPORT_URL} target="_blank" rel="noreferrer">Suporte</a></footer>
