@@ -22,5 +22,6 @@ export default async function Corretivo({ searchParams }: { searchParams: Promis
       <Link href={`${PATH}?editar=1`}>Alterar</Link>
     </div>
     <CorrectorGuide tom={profile.tom} />
+    <Link href="/cuidese/maquiagem/pele" className="mk-proxima">Próxima: Base, corretivo e pó →</Link>
   </main>;
 }

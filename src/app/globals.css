@@ -1339,3 +1339,19 @@ body[data-closet="MASCULINO"] .card,body[data-closet="MASCULINO"] .home-stat{bor
 .com-imagem{width:100%;border-radius:24px;display:block;margin-top:12px}
 .com-nome{margin:14px 0 2px}
 .com-duo{display:grid;grid-template-columns:1fr 1fr;gap:9px}.com-duo form{margin:0;padding:0}
+
+/* maquiagem: etapas 3 a 8 */
+.mk-passo{display:flex;gap:12px;align-items:center;margin-top:10px;padding:9px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+.mk-passo img{width:112px;height:112px;border-radius:13px;object-fit:cover;flex:none}
+.mk-passo strong{display:block;font-size:15px;margin-bottom:3px}.mk-passo p{margin:0;font-size:13px;line-height:1.45}
+.mk-passo em{display:block;margin-top:5px;font-style:normal;font-size:12.5px;font-weight:700;color:var(--accent);line-height:1.35}
+.mk-grande{width:100%;border-radius:22px;display:block;margin-top:12px}
+.mk-lista{list-style:none;margin:10px 0 0;padding:0}.mk-lista li{margin-top:7px;padding:10px 13px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:13.5px;line-height:1.45}.mk-lista b{color:var(--accent)}
+.mk-cores{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px;font-size:12px}.mk-cores b{width:100%}
+.mk-cores span{display:flex;align-items:center;gap:6px}.mk-cores i{width:28px;height:28px;border-radius:50%;border:1px solid var(--line-strong)}
+.shell .mk-proxima{display:block;margin-top:16px;padding:14px;border-radius:999px;background:var(--accent);color:#fff;text-align:center;font-weight:800;text-decoration:none}
+.shell .mk-formas{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-top:12px;padding:0;background:transparent;border:0;box-shadow:none}
+.shell .mk-formas button{display:block;width:100%;min-height:0;margin:0;padding:0 0 8px;border-radius:18px;overflow:hidden;background:var(--surface);color:var(--ink);border:2px solid var(--line);box-shadow:none;text-align:center;letter-spacing:0;text-transform:none}
+.shell .mk-formas button.on{border-color:var(--accent)}
+.mk-formas img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.mk-formas strong{display:block;margin-top:6px;font-size:14px}.mk-formas small{display:block;padding:0 7px;font-size:11.5px;font-weight:500;line-height:1.35;color:var(--muted)}
