@@ -1403,7 +1403,7 @@ button.sc-btn{display:block;width:100%;margin-top:12px;padding:14px;font-weight:
 .lk-acoes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .shell .lk-acoes button,.shell .lk-acoes a{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;width:100%;min-height:0;margin:0;padding:12px 4px;border-radius:18px;background:var(--surface);border:2px solid var(--line);box-shadow:none;color:var(--ink);font-size:12px;font-weight:700;line-height:1.25;text-align:center;text-decoration:none;letter-spacing:0;text-transform:none}
 .shell .lk-acoes button.on{border-color:var(--accent)}
-.lk-acoes span{font-size:24px}
+.lk-acoes span{font-size:24px}.lk-acoes+form{margin-top:10px}
 .lk-abas{display:flex;gap:6px;margin-top:14px;background:var(--soft);padding:5px;border-radius:999px}
 .shell .lk-abas a{flex:1;text-align:center;font-size:12.5px;font-weight:800;padding:9px 0;border-radius:999px;color:var(--ink);text-decoration:none}
 .shell .lk-abas a.on{background:var(--accent);color:#fff}
