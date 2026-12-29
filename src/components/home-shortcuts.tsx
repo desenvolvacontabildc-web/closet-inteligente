@@ -1,37 +1,77 @@
 import Link from "next/link";
 import type { UiCopy } from "@/components/closet-ui";
 
-/** Atalhos da tela inicial: a Colorimetria em destaque e, logo abaixo, um botão para cada função do app.
+type Props = {
+  kind: string;
+  quick: UiCopy["quick"];
+  /** Frases curtas com o que há de novo nos itens do menu. */
+  joker: string;
+  vitrine: string;
+  tendencia: string;
+  bazarNovo: boolean;
+  pedirOpiniao: boolean;
+};
+
+type Item = { href: string; icon: string; label: string; novo?: boolean };
+
+/** Funções da tela inicial separadas por assunto; o que se usa menos fica no menu "Mais funções".
  * No closet infantil, Colorimetria, Skincare e Cronograma Capilar ficam desativados (privacidade das crianças). */
-export default function HomeShortcuts({ kind, quick, colorimetriaPronta }: { kind: string; quick: UiCopy["quick"]; colorimetriaPronta: boolean }) {
-  const kid = kind === "INFANTIL";
-  const items: { href: string; icon: string; label: string }[] = [
-    { href: "/looks", icon: "✨", label: quick.look },
-    { href: "/closet", icon: kind === "MASCULINO" ? "👔" : "👗", label: quick.add },
-    { href: "/looks/analisar", icon: "🪞", label: quick.analyze },
-    { href: "/looks/comprar", icon: "🛍️", label: quick.wish },
-    { href: "/looks/coringas", icon: "🎯", label: "Compras coringa" },
-    { href: "/mala", icon: "🧳", label: quick.trip },
+export default function HomeShortcuts(p: Props) {
+  const kid = p.kind === "INFANTIL";
+  const wish: Item = { href: "/looks/comprar", icon: "🛍️", label: p.quick.wish };
+  const bazar: Item = { href: "/bazar", icon: "🏷️", label: p.quick.bazar, novo: p.bazarNovo };
+  const groups: { title: string; items: Item[] }[] = [
+    { title: "Meu look", items: [
+      { href: "/looks", icon: "✨", label: p.quick.look },
+      { href: "/looks/analisar", icon: "🪞", label: p.quick.analyze },
+      kid ? wish : { href: "/colorimetria", icon: "", label: "Minhas cores" },
+    ] },
+    { title: "Meu closet", items: [
+      { href: "/closet/rapido", icon: "📷", label: p.quick.add },
+      { href: "/capsula", icon: "🧩", label: "Closet cápsula" },
+      { href: "/mala", icon: "🧳", label: p.quick.trip },
+    ] },
+    kid
+      ? { title: "Comprar", items: [bazar, { href: "/vitrine", icon: "💸", label: p.quick.vitrine }, { href: "/looks/coringas", icon: "🎯", label: "Compras coringa" }] }
+      : { title: "Cuidar e comprar", items: [
+          { href: "/cuidese/skincare", icon: "🧴", label: "Skincare" },
+          { href: "/cuidese/cronograma", icon: "💇", label: "Cabelo" },
+          bazar,
+        ] },
+  ];
+  const more = [
     ...(kid ? [] : [
-      { href: "/cuidese/skincare", icon: "🧴", label: "Skincare" },
-      { href: "/cuidese/cronograma", icon: "💇", label: "Cronograma capilar" },
+      { href: "/looks/comprar", icon: "🛍️", label: p.quick.wish, hint: "O que combina com o que já tem" },
+      { href: "/looks/coringas", icon: "🎯", label: "Compras coringa", hint: p.joker },
+      { href: "/vitrine", icon: "💸", label: p.quick.vitrine, hint: p.vitrine },
     ]),
-    { href: "/capsula", icon: "🧩", label: "Closet cápsula" },
-    { href: "/tendencias", icon: "📈", label: "Tendências" },
-    { href: "/bazar", icon: "🏷️", label: quick.bazar },
-    { href: "/vitrine", icon: "💸", label: quick.vitrine },
+    { href: "/tendencias", icon: "📈", label: "Tendências", hint: p.tendencia },
+    ...(p.pedirOpiniao ? [{ href: "/feedback", icon: "💬", label: "Dar minha opinião", hint: "Leva 2 minutos" }] : []),
   ];
   return <nav className="shortcuts" aria-label="Funções do Closet">
-    {!kid && <Link href="/colorimetria" className="shortcut-hero">
-      <span className="shortcut-wheel" aria-hidden="true" />
-      <span>
-        <strong>Colorimetria</strong>
-        <small>{colorimetriaPronta ? "Ver a minha paleta de cores" : "Descubra as cores que mais te favorecem"}</small>
-      </span>
-      <span className="shortcut-arrow" aria-hidden="true">›</span>
-    </Link>}
-    <div className="shortcut-grid">
-      {items.map((i) => <Link key={i.href} href={i.href}><span aria-hidden="true">{i.icon}</span>{i.label}</Link>)}
-    </div>
+    {groups.map((g) => <div className="home-group" key={g.title}>
+      <span className="eyebrow">{g.title}</span>
+      <div>
+        {g.items.map((i) => <Link key={i.href} href={i.href}>
+          <span className="home-group-icon" aria-hidden="true">{i.icon || <span className="shortcut-wheel" />}</span>
+          {i.label}
+          {i.novo && <em>Novidade</em>}
+        </Link>)}
+      </div>
+    </div>)}
+    <details className="more-menu">
+      <summary>
+        <span className="more-icon" aria-hidden="true">☰</span>
+        <span><strong>Mais funções</strong></span>
+        <span className="more-chevron" aria-hidden="true">›</span>
+      </summary>
+      <div className="more-list">
+        {more.map((i) => <Link key={i.href} href={i.href}>
+          <span className="more-icon" aria-hidden="true">{i.icon}</span>
+          <span><strong>{i.label}</strong><small>{i.hint}</small></span>
+          <span className="more-chevron" aria-hidden="true">›</span>
+        </Link>)}
+      </div>
+    </details>
   </nav>;
 }
