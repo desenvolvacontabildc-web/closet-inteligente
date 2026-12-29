@@ -11,13 +11,13 @@ import { parseAiJson } from "./ai-json";
 import { bumpAndCheckAiUsage } from "./limits";
 import { closetKindC, closetNote } from "./closet-type";
 import { scheduleStandardize } from "./closet-standardize";
+import { CATEGORIES, normalizeCategory, normalizeColor } from "@/components/closet-options";
 
 const store = new Client({ endPoint: (process.env.S3_ENDPOINT || "http://storage:9000").replace(/^https?:\/\//, "").split(":")[0], port: 9000, useSSL: false, accessKey: process.env.S3_ACCESS_KEY_ID || "closet-web", secretKey: process.env.S3_SECRET_ACCESS_KEY || "" });
 const BUCKET = () => process.env.S3_BUCKET || "closet-private";
 const UUID = /^[0-9a-f-]{36}$/i;
 const MAX_FILES = 8;
 const clip = (v: unknown, n: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
-const CATEGORIES = "Blusas / camisas / tops, Calças, Saias, Shorts, Vestidos, Macacões e conjuntos, Blazers, Coletes, Casacos, Sapatos, Bolsas, Acessórios, Praia, Fitness, Outros";
 const ATTR_HELP = '"attributes":{"subcategoria":"","cores_secundarias":"","estampa":"","tecido":"","modelagem":"","comprimento":"curto|midi|longo","mangas":"sem mangas|curta|3/4|longa","decote":"","estilo":"","estacao":"","formalidade":"","ocasioes":"","combina_com":""}';
 
 type Parsed = { name: string; category: string; color: string; description: string; condition_notes: string; attributes: Record<string, string> };
@@ -37,7 +37,7 @@ async function identifyPiece(dataUrl: string, note: string): Promise<Parsed | nu
       input: [{ role: "user", content: [
         { type: "input_text", text:
           `Você é uma stylist cadastrando uma peça no closet.${note} A foto mostra UMA peça (roupa, calçado, bolsa ou acessório), vestida ou sobre uma superfície. Se aparecer uma pessoa com várias peças, descreva só a de maior destaque. ` +
-          `Responda apenas JSON: {"name":"nome curto e descritivo em português, por exemplo Blusa de cetim verde de manga longa","category":"uma destas: ${CATEGORIES}","color":"cor principal","description":"uma frase","condition_notes":"só se houver amassado, mancha ou desgaste visível, senão vazio",${ATTR_HELP}}. Campos que não der para saber pela foto ficam vazios.` },
+          `Responda apenas JSON: {"name":"nome curto e descritivo em português, por exemplo Blusa de cetim verde de manga longa","category":"uma destas: ${CATEGORIES.join(", ")}","color":"cor principal","description":"uma frase","condition_notes":"só se houver amassado, mancha ou desgaste visível, senão vazio",${ATTR_HELP}}. Campos que não der para saber pela foto ficam vazios.` },
         { type: "input_image", image_url: dataUrl, detail: "low" },
       ] }],
     });
@@ -53,7 +53,7 @@ async function detectOutfit(dataUrl: string, note: string): Promise<Parsed[] | n
       input: [{ role: "user", content: [
         { type: "input_text", text:
           `Você é uma stylist cadastrando as peças de um look no closet.${note} A foto mostra uma pessoa vestida. Liste cada peça visível de forma separada (blusa, calça ou saia, vestido, casaco, sapato, bolsa, cinto, acessórios marcantes), no máximo 8, sem inventar o que não aparece. ` +
-          `Responda apenas JSON: {"pieces":[{"name":"nome curto em português","category":"uma destas: ${CATEGORIES}","color":"cor principal","description":"uma frase",${ATTR_HELP}}]}. Campos que não der para saber ficam vazios.` },
+          `Responda apenas JSON: {"pieces":[{"name":"nome curto em português","category":"uma destas: ${CATEGORIES.join(", ")}","color":"cor principal","description":"uma frase",${ATTR_HELP}}]}. Campos que não der para saber ficam vazios.` },
         { type: "input_image", image_url: dataUrl, detail: "high" },
       ] }],
     });
@@ -74,10 +74,11 @@ async function nextCode(c: PoolClient, userId: string, category: string): Promis
 
 /** Cria a peça e guarda a foto (uma cópia própria por peça, para apagar uma não afetar as outras). */
 async function insertPiece(c: PoolClient, userId: string, p: Parsed, photo: { buf: Buffer; type: string } | null): Promise<string> {
-  const code = await nextCode(c, userId, p.category);
+  const category = normalizeCategory(p.category, p.name), color = normalizeColor(p.color) || normalizeColor(p.name);
+  const code = await nextCode(c, userId, category);
   const itemId = (await c.query(
     "INSERT INTO closet_items(tenant_id,user_id,code,name,category,color,description,condition_notes,attributes,confidence) VALUES(current_setting('app.tenant_id')::uuid,$1,$2,$3,$4,$5,$6,$7,$8::jsonb,'INFERRED') RETURNING id",
-    [userId, code, p.name, p.category, p.color, p.description, p.condition_notes, JSON.stringify(p.attributes)],
+    [userId, code, p.name, category, color, p.description, p.condition_notes, JSON.stringify(p.attributes)],
   )).rows[0].id as string;
   if (photo) {
     const key = `items/${itemId}/${randomUUID()}`;

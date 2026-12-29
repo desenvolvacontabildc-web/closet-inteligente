@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { withProfile } from "@/server/profile-session";
 import { confirmOutfitScan, discardOutfitScan } from "@/server/closet-quick";
 import SubmitButton from "@/components/submit-button";
+import { CATEGORIES, COLORS, capital, normalizeCategory, normalizeColor } from "@/components/closet-options";
 
 type P = { name: string; category: string; color: string; description: string };
 
@@ -24,8 +25,8 @@ export default async function ConfirmarPecas({ searchParams }: { searchParams: P
         <label className="checkbox"><input type="checkbox" name={`keep_${i}`} defaultChecked /> Cadastrar esta peça</label>
         <label>Nome<input name={`name_${i}`} defaultValue={p.name} maxLength={90} /></label>
         <div className="two-fields">
-          <label>Categoria<input name={`category_${i}`} defaultValue={p.category} maxLength={40} /></label>
-          <label>Cor<input name={`color_${i}`} defaultValue={p.color} maxLength={40} /></label>
+          <label>Categoria<select name={`category_${i}`} defaultValue={normalizeCategory(p.category, p.name)}>{CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}</select></label>
+          <label>Cor<select name={`color_${i}`} defaultValue={normalizeColor(p.color)}><option value="">Sem cor</option>{COLORS.map((c) => <option key={c} value={c}>{capital(c)}</option>)}</select></label>
         </div>
         {p.description && <p className="look-meta">{p.description}</p>}
       </fieldset>)}

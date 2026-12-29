@@ -1,12 +1,12 @@
 "use server";
-import { redirect } from "next/navigation"; import { randomUUID } from "node:crypto"; import { Client } from "minio"; import { withProfile } from "./profile-session"; import { callVisionAI, writeVisionResult } from "./vision-core"; import { bumpAndCheckAiUsage } from "./limits"; import { flash } from "./flash"; import { scheduleStandardize } from "./closet-standardize"; import { bounce } from "./action-error";
+import { redirect } from "next/navigation"; import { randomUUID } from "node:crypto"; import { Client } from "minio"; import { withProfile } from "./profile-session"; import { callVisionAI, writeVisionResult } from "./vision-core"; import { bumpAndCheckAiUsage } from "./limits"; import { flash } from "./flash"; import { scheduleStandardize } from "./closet-standardize"; import { bounce } from "./action-error"; import { normalizeCategory, normalizeColor } from "@/components/closet-options";
 const store=new Client({endPoint:(process.env.S3_ENDPOINT||"http://storage:9000").replace(/^https?:\/\//,'').split(':')[0],port:9000,useSSL:false,accessKey:process.env.S3_ACCESS_KEY_ID||"closet-web",secretKey:process.env.S3_SECRET_ACCESS_KEY||""});
 /** Cadastro em si roda numa transação curta; a análise automática por IA (se houver foto)
  * roda DEPOIS, fora de qualquer transação -- nunca deixa a conexão do pool presa durante a
  * chamada à OpenAI. Falha na análise nunca impede o cadastro, que já foi salvo antes. */
 export async function createItem(f:FormData){
-  const name=String(f.get("name")||"").trim(),category=String(f.get("category")||"").trim();
-  const color=String(f.get("color")||""),description=String(f.get("description")||"");
+  const name=String(f.get("name")||"").trim(),category=String(f.get("category")||"").trim()?normalizeCategory(f.get("category"),name):"";
+  const color=normalizeColor(f.get("color"))||normalizeColor(name),description=String(f.get("description")||"");
   const typed={name,category,color,description};
   if(!name||!category)bounce("/closet","Nome e categoria são obrigatórios.",typed);
   const file=f.get("photo");
@@ -50,13 +50,20 @@ export async function createItem(f:FormData){
   });
   if(created?.visionInput){
     const result=await callVisionAI(created.visionInput.dataUrl,{name,category});
-    if(result.ok)await withProfile(async(c,userId)=>{await writeVisionResult(c,userId,created.visionInput!.itemId,result.parsed);return true});
+    if(result.ok)await withProfile(async(c,userId)=>{await writeVisionResult(c,userId,created.visionInput!.itemId,{...result.parsed,category:"",color:color?"":result.parsed.color});return true});
     else console.error("createItem: análise automática falhou:",result.message);
   }
   if(created?.std)scheduleStandardize({userId:created.std.userId,tenantId:created.std.tenantId},created.std.itemId);
   redirect("/closet");
 }
-export async function updateItem(f:FormData){const id=String(f.get("id")||"");const confidence=String(f.get("confidence")||"CONFIRMED"),status=String(f.get("status")||"ACTIVE");await withProfile(async(c,userId)=>{await c.query("UPDATE closet_items SET name=$1,category=$2,color=$3,description=$4,photo_url=$5,confidence=$6,status=$7,updated_at=now() WHERE id=$8 AND user_id=$9",[f.get("name"),f.get("category"),f.get("color"),f.get("description"),f.get("photo_url"),confidence,status,id,userId]);return true});redirect(`/closet/${id}`)}
+export async function updateItem(f:FormData){
+  const id=String(f.get("id")||""),name=String(f.get("name")||"").trim();
+  const confidence=String(f.get("confidence")||"CONFIRMED"),status=String(f.get("status")||"ACTIVE");
+  if(!name)bounce(`/closet/${id}`,"Dê um nome para a peça.");
+  await withProfile(async(c,userId)=>{await c.query("UPDATE closet_items SET name=$1,category=$2,color=$3,description=$4,photo_url=$5,confidence=$6,status=$7,updated_at=now() WHERE id=$8 AND user_id=$9",[name,normalizeCategory(f.get("category"),name),normalizeColor(f.get("color")),f.get("description"),f.get("photo_url"),confidence,status,id,userId]);return true});
+  await flash("Alterações salvas.");
+  redirect(`/closet/${id}`)
+}
 /** Exclui a peça de vez: apaga as fotos dela do armazenamento e os looks que ficariam sem nenhuma
  * peça (os demais looks só perdem esta peça). Cancelar a confirmação acontece no navegador. */
 export async function deleteItem(f:FormData){
@@ -82,4 +89,3 @@ export async function deleteItem(f:FormData){
   await flash(n>0?`Peça excluída. ${n} look${n===1?"":"s"} que só tinha${n===1?"":"m"} essa peça também ${n===1?"foi":"foram"} excluído${n===1?"":"s"}.`:"Peça excluída.");
   redirect("/closet")
 }
-export async function suggestItem(f:FormData){const id=String(f.get("id")||"");await withProfile(async(c,userId)=>{const q=await c.query("SELECT name,category,color FROM closet_items WHERE id=$1 AND user_id=$2",[id,userId]);if(!q.rowCount)bounce("/closet","Peça não encontrada.");const current=q.rows[0];const text=`${current.name} ${current.category} ${current.color}`.toLowerCase();const category=current.category||(['blazer','camisa','blusa','calça','saia','vestido','sapato','bolsa'].find(x=>text.includes(x))||'');const color=current.color||(['preto','branco','azul','vinho','verde','rosa','marrom','bege'].find(x=>text.includes(x))||'');await c.query("UPDATE closet_items SET category=COALESCE(NULLIF($1,''),category),color=COALESCE(NULLIF($2,''),color),confidence='INFERRED',updated_at=now() WHERE id=$3 AND user_id=$4",[category,color,id,userId]);return true});redirect(`/closet/${id}`)}

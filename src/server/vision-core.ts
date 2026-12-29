@@ -1,3 +1,4 @@
+import { matchCategory, normalizeColor } from "@/components/closet-options";
 import "server-only";
 import OpenAI from "openai";
 import { Client } from "minio";
@@ -73,7 +74,7 @@ export async function callVisionAI(dataUrl: string, hint?: VisionHint): Promise<
 export async function writeVisionResult(c: PoolClient, userId: string, itemId: string, parsed: VisionParsed): Promise<void> {
   await c.query(
     "UPDATE closet_items SET category=COALESCE(NULLIF($1,''),category),color=COALESCE(NULLIF($2,''),color),description=COALESCE(NULLIF($3,''),description),condition_notes=$4,attributes=$5::jsonb,confidence='INFERRED',updated_at=now() WHERE id=$6 AND user_id=$7",
-    [parsed.category || "", parsed.color || "", parsed.description || "", parsed.condition_notes || "", JSON.stringify(parsed.attributes || {}), itemId, userId],
+    [matchCategory(parsed.category), normalizeColor(parsed.color), parsed.description || "", parsed.condition_notes || "", JSON.stringify(parsed.attributes || {}), itemId, userId],
   );
 }
 

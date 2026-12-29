@@ -35,6 +35,6 @@ export default async function CadastroRapido({ searchParams }: { searchParams: P
         <SubmitButton disabled={d.ai === 0} pendingText="A IA está olhando a foto... (até 30s)">Reconhecer as peças</SubmitButton>
       </form>
     </div>}
-    <p className="look-meta">Prefere digitar? <Link href="/closet">Adicionar uma peça manualmente</Link>.</p>
+    <p className="look-meta">Prefere digitar? <Link href="/closet?manual=1">Adicionar uma peça manualmente</Link>.</p>
   </main>;
 }

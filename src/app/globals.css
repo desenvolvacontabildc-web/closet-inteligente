@@ -1194,3 +1194,42 @@ body[data-closet="MASCULINO"] .card,body[data-closet="MASCULINO"] .home-stat{bor
 .reminder button.link{min-height:0;padding:4px 0 0;font-size:12px}
 .reminder .reminder-go{flex:none}
 .home-week{margin:8px 2px 0;text-align:center}
+/* meu closet: busca, filtros de um toque e grade de peças */
+.closet-title{margin:4px 0 12px;font-size:36px}
+.closet-search{display:flex;gap:10px}
+.closet-search input{flex:1;min-width:0;min-height:48px;padding:12px 16px;border:1px solid var(--line-strong);border-radius:16px;background:var(--surface);font:inherit;font-size:16px;color:var(--ink)}
+.closet-search input:focus{outline:none;border-color:var(--accent)}
+.closet-search a{flex:none;width:48px;height:48px;border-radius:16px;background:var(--accent);color:#fff;font-size:24px;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.closet-chips-row{display:flex;gap:8px;margin-top:12px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.closet-chips-row::-webkit-scrollbar,.closet-colors::-webkit-scrollbar{display:none}
+.closet-chips-row button{flex:none;margin:0;min-height:38px;padding:8px 14px;border-radius:999px;border:1px solid var(--line-strong);background:var(--surface);box-shadow:none;color:var(--ink);font-size:13px;letter-spacing:0;white-space:nowrap}
+.closet-chips-row button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.closet-chips-row button:hover:not(:disabled){transform:none;box-shadow:none}
+.closet-colors{display:flex;gap:12px;margin-top:8px;padding:4px;overflow-x:auto;scrollbar-width:none}
+.closet-colors button{flex:none;width:30px;height:30px;min-height:0;margin:0;padding:0;border-radius:50%;border:0;box-shadow:0 0 0 1px var(--line-strong)}
+.closet-colors button:hover:not(:disabled){transform:none;box-shadow:0 0 0 1px var(--line-strong)}
+.closet-colors button.on,.closet-colors button.on:hover{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--accent)}
+.closet-count{margin-top:8px}
+.closet-count button{margin:0;font-size:13px}
+.closet-review{display:flex;justify-content:space-between;gap:12px;margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--soft);color:var(--ink);font-size:13px;font-weight:700;text-decoration:none}
+.piece-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px;margin-top:14px}
+.piece-grid a{display:flex;flex-direction:column;gap:5px;color:var(--ink);text-decoration:none}
+.piece-photo{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:3/4;overflow:hidden;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:26px;color:var(--faint)}
+.piece-photo img{width:100%;height:100%;object-fit:cover}
+.piece-photo em{position:absolute;left:6px;bottom:6px;font-style:normal;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;background:var(--accent);color:#fff;border-radius:999px;padding:2px 7px}
+.piece-name{font-size:11.5px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* peça aberta */
+.piece-title{margin:8px 0 2px;font-size:32px}
+.piece-hero{display:flex;align-items:center;justify-content:center;height:min(100vw,440px);margin-top:12px;overflow:hidden;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line);font-size:40px;color:var(--faint)}
+.piece-hero img{width:100%;height:100%;object-fit:contain}
+.piece-actions{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-top:12px}
+.piece-actions>form,.piece-actions>a{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0;padding:10px 4px;border-radius:16px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);text-align:center;color:var(--ink);font-size:12px;font-weight:700;line-height:1.25;text-decoration:none}
+.piece-actions>form.main{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+.piece-actions span{font-size:24px;line-height:30px}
+.piece-actions button{flex:1;width:100%;min-height:32px;margin:0;padding:0;background:none;border:0;box-shadow:none;color:var(--ink);font-size:12px;letter-spacing:0;line-height:1.25}
+.piece-actions button:hover:not(:disabled){transform:none;box-shadow:none}
+.piece-photos{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}
+.piece-photos figure{display:flex;flex-direction:column;align-items:center;gap:4px;width:104px;margin:0}
+.piece-photos img{width:104px;height:138px;object-fit:cover;border-radius:12px;background:var(--soft)}
+.piece-photos form{margin:0}
+.piece-photos button{margin:0;font-size:12px}
