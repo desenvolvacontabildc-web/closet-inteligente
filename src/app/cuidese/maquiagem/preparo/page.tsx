@@ -23,6 +23,7 @@ export default async function Preparo({ searchParams }: { searchParams: Promise<
     </div>
     {prepAlerts(profile).map((a) => <p className="maq-alerta" key={a}>{a}</p>)}
     <PrepSteps steps={prepSteps(profile)} storageKey={`preparo:${userId}:${today}`} />
+    <p><Link href="/cuidese/anamnese">Posso usar o que tenho em casa? Fazer a anamnese da pele</Link></p>
     <p className="look-meta">São orientações gerais de beleza e não substituem o dermatologista.</p>
   </main>;
 }

@@ -7,6 +7,7 @@ import { hasCuidese } from "./extras";
 import { bounce } from "./action-error";
 import { flash } from "./flash";
 import { parseAiJson } from "./ai-json";
+import { resumoParaIA } from "@/components/anamnese-data";
 import {
   PELE, SENSIBILIDADE, TOM, IDADE, QUEIXAS, OBJETIVOS, ROTINA_ATUAL, ATIVOS_USADOS, MAQUIAGEM, SOL, TEMPO, ORCAMENTO,
   SKIN_STEP_TYPES, labelOf, labelsOf, dayStr, addDays,
@@ -113,7 +114,7 @@ function productBlock(a: SkinAnswers, nPhotos: number): string {
     `f) Inclua no JSON o objeto "produtos": {"analise":"2 a 3 frases sobre o conjunto de produtos dela","usar":[{"produto":"...","onde":"Manhã ou Noite · etapa","quando":"todos os dias ou os dias da semana"}],"fora":[{"produto":"...","motivo":"..."}],"faltam":["..."]}. Cada etapa também pode trazer "produto" e "produto_nota".\n\n`;
 }
 
-function buildPrompt(a: SkinAnswers, nPhotos = 0): string {
+function buildPrompt(a: SkinAnswers, nPhotos = 0, anamnese = ""): string {
   return (
     `Você é uma especialista em cuidados com a pele (dermocosmética e rotina de skincare), conversando com a cliente em português do Brasil, com tom acolhedor e objetivo. ` +
     `Com base nas respostas abaixo, faça um DIAGNÓSTICO da pele e monte uma ROTINA DE MANHÃ e uma ROTINA DE NOITE.\n\n` +
@@ -135,7 +136,7 @@ function buildPrompt(a: SkinAnswers, nPhotos = 0): string {
     `6. Segurança: se grávida ou amamentando, NÃO inclua retinoides nem ácidos em alta concentração; use alternativas seguras e peça confirmação médica no "alerta". Se faz tratamento dermatológico ou usa isotretinoína, monte só uma rotina gentil de apoio (limpeza suave, hidratante, protetor solar, lábios), sem esfoliantes nem ativos fortes, e diga para seguir a orientação do médico. Pele muito sensível: poucos produtos e sem fragrância. Tom de pele mais escuro: cuidado com ácidos e esfoliação agressivos (risco de manchas pós-inflamatórias). Respeite alergias informadas. Recomende teste em uma pequena área antes de produtos novos.\n` +
     `7. Não faça diagnóstico médico. Se houver acne cística ou dolorosa, lesões que mudam, sangram ou não cicatrizam, ou vermelhidão persistente, indique em "alerta" procurar um dermatologista.\n` +
     `8. Em "revisar_em_semanas" informe em quantas semanas (4 a 12) ela deve reavaliar a pele e refazer o questionário.\n\n` +
-    `` + productBlock(a, nPhotos) + `Responda APENAS JSON neste formato: {"resumo":"diagnóstico em 3 a 5 frases","perfil":[{"rotulo":"Tipo de pele","valor":"..."},{"rotulo":"Sensibilidade","valor":"..."},{"rotulo":"Principal necessidade","valor":"..."},{"rotulo":"Cuidado-chave","valor":"..."}],"prioridades":["..."],"manha":[{"tipo":"LIMPEZA","titulo":"...","como_fazer":"...","preferir":["..."],"evitar":["..."],"exemplos":["..."],"dias":[]}],"noite":[{"tipo":"TRATAMENTO","titulo":"...","como_fazer":"...","preferir":["..."],"evitar":["..."],"exemplos":["..."],"dias":[2,4,6]}],"dicas":["..."],"alerta":"","revisar_em_semanas":8}`
+    anamnese + productBlock(a, nPhotos) + `Responda APENAS JSON neste formato: {"resumo":"diagnóstico em 3 a 5 frases","perfil":[{"rotulo":"Tipo de pele","valor":"..."},{"rotulo":"Sensibilidade","valor":"..."},{"rotulo":"Principal necessidade","valor":"..."},{"rotulo":"Cuidado-chave","valor":"..."}],"prioridades":["..."],"manha":[{"tipo":"LIMPEZA","titulo":"...","como_fazer":"...","preferir":["..."],"evitar":["..."],"exemplos":["..."],"dias":[]}],"noite":[{"tipo":"TRATAMENTO","titulo":"...","como_fazer":"...","preferir":["..."],"evitar":["..."],"exemplos":["..."],"dias":[2,4,6]}],"dicas":["..."],"alerta":"","revisar_em_semanas":8}`
   );
 }
 
@@ -166,11 +167,15 @@ export async function submitSkinQuestionnaire(f: FormData) {
   }
   answers.fotos_produtos = photos.length;
 
+  // A anamnese (gratuita), se respondida, vale como regra para a rotina montada pela IA.
+  const saude = await withProfile(async (c, userId) => (await c.query("SELECT skin_profile, skin_anamnese FROM profiles WHERE user_id=$1", [userId])).rows[0]);
+  const anamnese = saude?.skin_profile && saude?.skin_anamnese ? resumoParaIA(saude.skin_anamnese, saude.skin_profile) : "";
+
   let plan: SkinPlan | null = null;
   try {
     const out = await new OpenAI({ timeout: 150000 }).responses.create({
       model: process.env.OPENAI_VISION_MODEL || "gpt-4.1-mini",
-      input: [{ role: "user", content: [{ type: "input_text", text: buildPrompt(answers, photos.length) }, ...photos.map((u) => ({ type: "input_image" as const, image_url: u, detail: "auto" as const }))] }],
+      input: [{ role: "user", content: [{ type: "input_text", text: buildPrompt(answers, photos.length, anamnese) }, ...photos.map((u) => ({ type: "input_image" as const, image_url: u, detail: "auto" as const }))] }],
     });
     plan = normalizePlan(parseAiJson(out.output_text));
   } catch (e) {

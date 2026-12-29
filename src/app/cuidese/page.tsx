@@ -23,6 +23,10 @@ export default async function CuideSe() {
       <h2>Skincare</h2>
       <p>Rotina de manhã e de noite montada para a sua pele, com ingredientes certos e marcação do que você fez a cada dia.</p>
     </Link>
+    <Link href="/cuidese/anamnese" className="card secondary find-card">
+      <h2>Anamnese da pele</h2>
+      <p>O que você pode usar, o que deve pausar e o que falta, com os produtos que você já tem. Grátis.</p>
+    </Link>
     <Link href="/cuidese/maquiagem" className="card secondary find-card">
       <h2>Maquiagem</h2>
       <p>Como preparar a pele e usar o corretivo colorido, de acordo com a sua pele. Grátis.</p>

@@ -80,6 +80,7 @@ export default async function Skincare({ searchParams }: { searchParams: Promise
     <Link href="/cuidese">← Cuide-se</Link>
     <span className="eyebrow">CUIDE-SE</span>
     <h1>Skincare</h1>
+    <p><Link href="/cuidese/anamnese">Anamnese da pele: o que usar e o que pausar</Link></p>
   </>;
 
   if (!active || sp.novo === "1") {

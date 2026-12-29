@@ -5,7 +5,7 @@ import { bounce } from "./action-error";
 import { flash } from "./flash";
 import { readSkinForm } from "@/components/maquiagem-data";
 
-const VOLTAS = ["/cuidese/maquiagem/preparo", "/cuidese/maquiagem/corretivo"];
+const VOLTAS = ["/cuidese/maquiagem/preparo", "/cuidese/maquiagem/corretivo", "/cuidese/anamnese"];
 
 /** Salva a pele da própria usuária, usada no preparo e no corretivo colorido. */
 export async function saveSkinProfile(f: FormData) {

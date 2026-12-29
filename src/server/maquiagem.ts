@@ -9,14 +9,15 @@ import { dayStr } from "./skin-options";
 export async function loadSkin() {
   const data = await withProfile(async (c, userId) => {
     const kind = (await closetKindC(c, userId)).type;
-    const saved = (await c.query("SELECT skin_profile FROM profiles WHERE user_id=$1", [userId])).rows[0]?.skin_profile as SkinProfile | null;
+    const row = (await c.query("SELECT skin_profile, skin_anamnese FROM profiles WHERE user_id=$1", [userId])).rows[0];
+    const saved = row?.skin_profile as SkinProfile | null;
     const care = saved ? null : (await c.query("SELECT answers FROM skin_routines WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1", [userId])).rows[0]?.answers;
-    return { userId, kind, saved, care };
+    return { userId, kind, saved, care, anamnese: row?.skin_anamnese || null };
   });
   if (!data) redirect("/");
-  const { userId, kind, saved, care } = data;
+  const { userId, kind, saved, care, anamnese } = data;
   return {
-    userId, kind, today: dayStr(),
+    userId, kind, anamnese, today: dayStr(),
     profile: saved?.pele && saved?.tom ? saved : null,
     prefill: (saved || fromSkincare(care)) as Partial<SkinProfile>,
   };
