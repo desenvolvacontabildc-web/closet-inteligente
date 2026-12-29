@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 
 /** Escolhe fotos e, antes de enviar, reduz cada uma (lado maior 1600 px, JPEG): celular tira fotos de 3 a 6 MB, e várias de uma vez
  * estourariam o limite de envio. As fotos reduzidas substituem as originais dentro do próprio campo do formulário. */
-async function shrink(file: File, maxSide = 1600): Promise<File> {
+export async function shrink(file: File, maxSide = 1600): Promise<File> {
   try {
     const url = URL.createObjectURL(file);
     const img = await new Promise<HTMLImageElement>((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = url; });

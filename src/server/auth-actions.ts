@@ -152,6 +152,6 @@ export async function saveOnboarding(f:FormData){
   });
   if(!saved) redirect("/");
   if(saved.bodyPhotoKey) await generateBodyAvatar(saved.id,saved.bodyPhotoKey,(bodyPhoto as File).type);
-  /* Valor em minutos: quem acabou de entrar vai direto ao primeiro look (sugestao com pecas para comprar), sem precisar cadastrar nada antes. */
-  redirect("/looks/comprar?primeiro=1");
+  /* Quem acabou de entrar vai para o "Comece aqui": poucas fotos das proprias pecas e o primeiro look. */
+  redirect("/comecar");
 }

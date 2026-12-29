@@ -24,6 +24,7 @@ const TABS = [
 
 export default function BottomNav({ isAdmin = false, adminBadge = 0, hasStore = false, kind = "FEMININO" }: { isAdmin?: boolean; adminBadge?: number; hasStore?: boolean; kind?: string }) {
   const pathname = usePathname();
+  if (pathname.startsWith("/comecar")) return null;
   const ui = uiCopy(kind);
   const LABEL: Record<string, string> = { closet: ui.nav.closet, looks: ui.nav.looks, vitrine: ui.nav.vitrine };
   // Administradora ganha a aba "Gestão" (separada do Perfil), com selo de avisos não lidos.

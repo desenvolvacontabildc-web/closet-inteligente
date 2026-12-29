@@ -469,6 +469,16 @@ export async function generateTodayLook(f: FormData) {
   redirect("/home");
 }
 
+/** "Comece aqui": os primeiros looks com as peças que ela acabou de cadastrar. */
+export async function firstLook() {
+  const userId = await withProfile(async (c, uid) => uid);
+  if (!userId) redirect("/");
+  const request = "Monte 2 looks completos e diferentes entre si para o dia a dia, com as peças que a cliente acabou de cadastrar.";
+  const result = await generateLooksFromRequest(userId, request, 2, "SUGGESTED", "", "/comecar");
+  if (result.createdCount === 0) bounce("/comecar", "Ainda não consegui montar um look com essas peças. Adicione uma parte de baixo e um calçado e tente de novo.");
+  redirect("/comecar/look");
+}
+
 export async function suggestTrip(f: FormData) {
   const destino = String(f.get("destino") || "").trim();
   const diasRaw = Number(f.get("dias") || 0);

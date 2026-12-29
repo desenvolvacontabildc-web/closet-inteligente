@@ -7,8 +7,8 @@ import { CATEGORIES, COLORS, capital, normalizeCategory, normalizeColor } from "
 
 type P = { name: string; category: string; color: string; description: string };
 
-export default async function ConfirmarPecas({ searchParams }: { searchParams: Promise<{ id?: string; error?: string }> }) {
-  const { id, error } = await searchParams;
+export default async function ConfirmarPecas({ searchParams }: { searchParams: Promise<{ id?: string; error?: string; volta?: string }> }) {
+  const { id, error, volta } = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id || "")) redirect("/closet/rapido");
   const scan = await withProfile(async (c) => (await c.query("SELECT pieces FROM outfit_scans WHERE id=$1", [id])).rows[0] as { pieces: P[] } | undefined);
   if (scan === null) redirect("/");
@@ -21,6 +21,7 @@ export default async function ConfirmarPecas({ searchParams }: { searchParams: P
     <img className="scan-photo" src={`/api/closet/scan/${id}?w=480`} alt="Sua foto" />
     <form action={confirmOutfitScan} className="form">
       <input type="hidden" name="id" value={id} />
+      {volta === "comecar" && <input type="hidden" name="volta" value="comecar" />}
       {scan.pieces.map((p, i) => <fieldset className="scan-piece" key={i}>
         <label className="checkbox"><input type="checkbox" name={`keep_${i}`} defaultChecked /> Cadastrar esta peça</label>
         <label>Nome<input name={`name_${i}`} defaultValue={p.name} maxLength={90} /></label>

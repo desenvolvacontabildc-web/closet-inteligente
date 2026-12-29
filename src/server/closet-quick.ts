@@ -97,7 +97,9 @@ const isImage = (x: unknown): x is File => x instanceof File && x.size > 0 && x.
 /** Várias fotos de uma vez: cada foto vira uma peça, e a IA preenche nome, categoria, cor e ficha. */
 export async function quickAddPieces(f: FormData) {
   const files = f.getAll("photos").filter(isImage).slice(0, MAX_FILES);
-  if (files.length === 0) bounce("/closet/rapido", "Escolha pelo menos uma foto.");
+  const comecando = f.get("volta") === "comecar";
+  const tela = comecando ? "/comecar" : "/closet/rapido";
+  if (files.length === 0) bounce(tela, "Escolha pelo menos uma foto.");
   const ctx = await withProfile(async (c, userId) => ({ userId, tenantId: (await c.query("SELECT current_setting('app.tenant_id') t")).rows[0].t as string, note: closetNote(await closetKindC(c, userId)) }));
   if (!ctx) redirect("/");
   let made = 0, withoutAi = 0, sets = 0;
@@ -119,16 +121,18 @@ export async function quickAddPieces(f: FormData) {
     } catch (e) { console.error("quickAddPieces: falha ao salvar uma peça:", e); }
   }
   for (const id of std) scheduleStandardize({ userId: ctx.userId, tenantId: ctx.tenantId }, id);
-  if (made === 0) bounce("/closet/rapido", "Não consegui salvar as fotos agora. Tente de novo em instantes.");
+  if (made === 0) bounce(tela, "Não consegui salvar as fotos agora. Tente de novo em instantes.");
   await flash(`${made} peça${made === 1 ? "" : "s"} adicionada${made === 1 ? "" : "s"}.${sets ? " Os conjuntos entraram como duas peças ligadas, para você usar juntas ou separadas." : ""}${withoutAi ? ` ${withoutAi} ficou${withoutAi === 1 ? "" : "ram"} como "Peça nova": toque nela para ajustar o nome.` : " A IA já preencheu a ficha de cada uma."}`);
-  redirect("/closet");
+  redirect(comecando ? "/comecar" : "/closet");
 }
 
 /** Foto vestida: a IA separa as peças e mostra uma tela para a usuária confirmar antes de cadastrar. */
 export async function scanOutfit(f: FormData) {
   const file = f.get("photo");
-  if (!isImage(file)) bounce("/closet/rapido", "Escolha uma foto sua vestida com o look.");
-  if (file.size > 12 * 1024 * 1024) bounce("/closet/rapido", "A foto é muito grande. Use uma foto de até 12 MB.");
+  const comecando = f.get("volta") === "comecar";
+  const tela = comecando ? "/comecar" : "/closet/rapido";
+  if (!isImage(file)) bounce(tela, "Escolha uma foto sua vestida com o look.");
+  if (file.size > 12 * 1024 * 1024) bounce(tela, "A foto é muito grande. Use uma foto de até 12 MB.");
   const buf = Buffer.from(await file.arrayBuffer());
   const prep = await withProfile(async (c, userId) => {
     if (!process.env.OPENAI_API_KEY) return { ok: false as const, message: "A análise por IA não está disponível no momento." };
@@ -139,16 +143,16 @@ export async function scanOutfit(f: FormData) {
     return { ok: true as const, note: closetNote(kind) };
   });
   if (!prep) redirect("/");
-  if (!prep.ok) bounce("/closet/rapido", prep.message);
+  if (!prep.ok) bounce(tela, prep.message);
   const pieces = await detectOutfit(`data:${file.type};base64,${buf.toString("base64")}`, prep.note);
-  if (pieces === null) bounce("/closet/rapido", "A IA está indisponível no momento. Tente de novo em instantes.");
-  if (pieces.length === 0) bounce("/closet/rapido", "Não consegui identificar peças nessa foto. Tente uma foto de corpo inteiro, com boa luz.");
+  if (pieces === null) bounce(tela, "A IA está indisponível no momento. Tente de novo em instantes.");
+  if (pieces.length === 0) bounce(tela, "Não consegui identificar peças nessa foto. Tente uma foto de corpo inteiro, com boa luz.");
   const key = `scans/${randomUUID()}`;
   try { await store.putObject(BUCKET(), key, buf, buf.length, { "Content-Type": file.type }); }
-  catch (e) { console.error("scanOutfit putObject falhou:", e); bounce("/closet/rapido", "Não foi possível enviar a foto agora. Tente de novo em instantes."); }
+  catch (e) { console.error("scanOutfit putObject falhou:", e); bounce(tela, "Não foi possível enviar a foto agora. Tente de novo em instantes."); }
   const id = await withProfile(async (c, userId) => (await c.query("INSERT INTO outfit_scans(tenant_id,user_id,object_key,content_type,pieces) VALUES(current_setting('app.tenant_id')::uuid,$1,$2,$3,$4::jsonb) RETURNING id", [userId, key, file.type, JSON.stringify(pieces)])).rows[0].id as string);
   if (!id) redirect("/");
-  redirect(`/closet/rapido/confirmar?id=${id}`);
+  redirect(`/closet/rapido/confirmar?id=${id}${comecando ? "&volta=comecar" : ""}`);
 }
 
 /** Confirma as peças marcadas (com os nomes que ela ajustou) e cria uma peça para cada uma. */
@@ -173,12 +177,13 @@ export async function confirmOutfitScan(f: FormData) {
       if (itemId) made.push(itemId);
     } catch (e) { console.error("confirmOutfitScan: falha ao salvar uma peça:", e); }
   }
-  if (made.length === 0) bounce(`/closet/rapido/confirmar?id=${id}`, "Marque pelo menos uma peça para cadastrar.");
+  const comecando = f.get("volta") === "comecar";
+  if (made.length === 0) redirect(`/closet/rapido/confirmar?id=${id}${comecando ? "&volta=comecar" : ""}&error=${encodeURIComponent("Marque pelo menos uma peça para cadastrar.")}`);
   await withProfile(async (c) => { await c.query("DELETE FROM outfit_scans WHERE id=$1", [id]); return true; });
   try { await store.removeObject(BUCKET(), scan.row.object_key); } catch { /* arquivo temporário; não atrapalha */ }
   for (const itemId of made) scheduleStandardize({ userId: scan.userId, tenantId: scan.tenantId }, itemId);
   await flash(`${made.length} peça${made.length === 1 ? "" : "s"} adicionada${made.length === 1 ? "" : "s"} ao closet. As fotos de catálogo são geradas em seguida.`);
-  redirect("/closet");
+  redirect(comecando ? "/comecar" : "/closet");
 }
 
 export async function discardOutfitScan(f: FormData) {

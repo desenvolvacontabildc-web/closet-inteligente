@@ -77,7 +77,7 @@ export default async function Home({searchParams}:{searchParams:Promise<{error?:
  const weather=await fetchCurrentWeather(city||"");
  const firstName=((display_name||"").trim().split(/\s+/)[0]||"").toLowerCase().replace(/^./,(ch:string)=>ch.toUpperCase());
  const ui=uiCopy(kind);
- const poucasPecas=activeItems.length<8;
+ const poucasPecas=activeItems.length<5;
  const dayPieceDays=dayPiece?.last_used_at?Math.floor((Date.now()-new Date(dayPiece.last_used_at).getTime())/86400000):null;
  const trialDaysLeft=sub?.status==="TRIAL"&&sub.trial_ends_at?Math.max(0,Math.ceil((new Date(sub.trial_ends_at).getTime()-Date.now())/86400000)):null;
  return <main className="shell">
@@ -104,14 +104,10 @@ export default async function Home({searchParams}:{searchParams:Promise<{error?:
      </div>
      {poucasPecas&&<div className="card start-card">
        <span className="eyebrow">COMECE POR AQUI</span>
-       <h2>Monte o seu closet: {Math.min(stats.pecas,8)} de 8 peças</h2>
-       <div className="hair-progress" aria-hidden="true"><i style={{width:`${Math.round((Math.min(stats.pecas,8)/8)*100)}%`}}/></div>
-       <ol className="start-steps">
-         <li className={stats.pecas>=8?"done":""}>{ui.startPieces}</li>
-         <li className={stats.looks>0||todayLooks.length>0?"done":""}>Peça o seu primeiro look.</li>
-         <li className={stats.looks>0?"done":""}>Toque em “Gostei” nos looks que combinam com você.</li>
-       </ol>
-       <div className="action-row"><Link href="/closet/rapido"><button type="button">{stats.pecas===0?"Cadastrar as primeiras peças":"Adicionar mais peças"}</button></Link><Link href={stats.pecas===0?"/looks/comprar?primeiro=1":"/looks/comprar"} className="link">{stats.pecas===0?"Quer ver um look agora? Gere o seu primeiro sem cadastrar nada":"Ainda sem peças? Monte looks com o que vale comprar"}</Link></div>
+       <h2>Seu primeiro look: {stats.pecas} de 5 peças</h2>
+       <div className="hair-progress" aria-hidden="true"><i style={{width:`${Math.min(stats.pecas,5)*20}%`}}/></div>
+       <p className="look-meta">Com 3 peças já dá para ver um look. Pode usar fotos que já estão no celular.</p>
+       <div className="action-row"><Link href="/comecar"><button type="button">{stats.pecas===0?"Começar":"Continuar"}</button></Link><Link href="/looks/comprar" className="link">Ver ideias do que vale comprar</Link></div>
      </div>}
      {todayLooks.length>0?<div className="empty">
        <h2>{ui.dayLook}</h2>
