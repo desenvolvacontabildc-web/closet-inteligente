@@ -9,7 +9,8 @@ import PhotoPicker from "@/components/photo-picker";
 import { DraftForm, ClearDraft } from "@/components/draft-form";
 import CuidesePaywall from "@/components/cuidese-paywall";
 import { cuideseAccess, extraPricing } from "@/server/extras";
-import SkinChecklist, { type ChecklistStep } from "@/components/skin-checklist";
+import SkinToday, { type SkinItem } from "@/components/skin-today";
+import { visualDe } from "@/components/skincare-visual";
 import { Chips, Question } from "@/components/q-chips";
 import {
   PELE, SENSIBILIDADE, TOM, IDADE, QUEIXAS, OBJETIVOS, ROTINA_ATUAL, ATIVOS_USADOS, MAQUIAGEM, SOL, TEMPO, ORCAMENTO,
@@ -56,7 +57,7 @@ function Questionnaire({ d, again, products }: { d: Partial<SkinAnswers>; again:
   </DraftForm>;
 }
 
-export default async function Skincare({ searchParams }: { searchParams: Promise<{ error?: string; novo?: string; dia?: string; f_a?: string; produtos?: string }> }) {
+export default async function Skincare({ searchParams }: { searchParams: Promise<{ error?: string; novo?: string; dia?: string; f_a?: string; produtos?: string; ver?: string }> }) {
   if (await kidCloset()) return <main className="shell narrow"><a href="/home">← Início</a><h1>"Skincare"</h1><p>Este recurso é para closets feminino e masculino. No closet infantil ele fica desativado, para cuidar da privacidade das crianças.</p></main>;
   const sp = await searchParams;
   const today = dayStr();
@@ -76,16 +77,13 @@ export default async function Skincare({ searchParams }: { searchParams: Promise
   let typed: Partial<SkinAnswers> | null = null;
   try { typed = sp.f_a ? JSON.parse(sp.f_a) : null; } catch { typed = null; }
   const defaults: Partial<SkinAnswers> = typed || (routines[0]?.answers as Partial<SkinAnswers>) || {};
-  const head = <>
-    <Link href="/cuidese">← Cuide-se</Link>
-    <span className="eyebrow">CUIDE-SE</span>
-    <h1>Skincare</h1>
-    <p><Link href="/cuidese/anamnese">Anamnese da pele: o que usar e o que pausar</Link></p>
-  </>;
 
   if (!active || sp.novo === "1") {
     return <main className="shell narrow">
-      {head}
+      <Link href="/cuidese">← Cuide-se</Link>
+      <span className="eyebrow">CUIDE-SE</span>
+      <h1>Skincare</h1>
+      <p><Link href="/cuidese/anamnese">Anamnese da pele: o que usar e o que pausar</Link></p>
       <p className="look-meta">
         {active ? "Responda de novo para gerar um novo diagnóstico e uma nova rotina. A rotina atual será encerrada."
           : routines.length ? "Atualize as respostas: a pele muda com o tempo, e a rotina muda junto."
@@ -98,97 +96,53 @@ export default async function Skincare({ searchParams }: { searchParams: Promise
   }
 
   const plan = active.plan as SkinPlan;
-  const yesterday = sp.dia === "ontem";
-  const day = yesterday ? addDays(today, -1) : today;
-  const wd = weekdayOf(day);
-  const doneToday = new Set(logs.filter((l) => l.day === day).map((l) => l.step_id));
-  const mk = (s: SkinStep): ChecklistStep => ({
-    id: s.id, tipo: SKIN_STEP_TYPES[s.tipo] || s.tipo, titulo: s.titulo, como_fazer: s.como_fazer, preferir: s.preferir, evitar: s.evitar,
-    exemplos: s.exemplos, done: doneToday.has(s.id), note: s.dias.length ? "dia alternado" : undefined,
-    produto: s.produto || undefined, produto_nota: s.produto_nota || undefined, semProduto: !!plan.produtos && !s.produto,
-  });
-  const am = plan.manha.filter((s) => stepAppliesOn(s, wd)).map(mk);
-  const pm = plan.noite.filter((s) => stepAppliesOn(s, wd)).map(mk);
-  const { week, streak } = skinStats(plan, new Date(active.started_at), logs);
-  const reviewDue = Date.now() > new Date(active.review_at).getTime();
-  const nowAm = hourNow() < 15;
-  const special = [
-    ...plan.manha.filter((s) => s.dias.length).map((s) => ({ s, p: "Manhã" })),
-    ...plan.noite.filter((s) => s.dias.length).map((s) => ({ s, p: "Noite" })),
-  ];
   const past = routines.filter((r: any) => r.status === "COMPLETED");
+  const nomeDe = (s: SkinStep) => s.produto || s.titulo;
+  const tipoDe = (s: SkinStep) => SKIN_STEP_TYPES[s.tipo] || s.tipo;
+  const visualDoPasso = (s: SkinStep) => visualDe(s.tipo, `${s.titulo} ${s.produto || ""}`);
+  const sub = (titulo: string, texto?: string) => <>
+    <Link href="/cuidese/skincare">← Skincare</Link>
+    <h1>{titulo}</h1>
+    {texto && <p className="look-meta">{texto}</p>}
+  </>;
 
-  const periodCard = (label: string, steps: ChecklistStep[], current: boolean) => steps.length > 0 && <section className={`card skin-card${current && !yesterday ? " current" : ""}`}>
-    <h2>{label}</h2>
-    <SkinChecklist key={`${day}-${label}`} routineId={active.id} day={day} steps={steps} />
-  </section>;
+  if (sp.ver === "semana") {
+    const hoje = weekdayOf(today);
+    const especiais = [...plan.manha, ...plan.noite].some((s) => s.dias.length);
+    return <main className="shell narrow">
+      {sub("Sua semana", "As noites de cada dia. Toque num dia para ver a manhã e a noite.")}
+      {[1, 2, 3, 4, 5, 6, 0].map((n) => {
+        const noite = plan.noite.filter((s) => stepAppliesOn(s, n));
+        const manha = plan.manha.filter((s) => stepAppliesOn(s, n));
+        const marcas = Array.from(new Set(noite.filter((s) => s.dias.length).map((s) => visualDoPasso(s).marca || tipoDe(s))));
+        return <details className={`sc-dia${n === hoje ? " hoje" : ""}`} key={n}>
+          <summary>
+            <b>{SHORT[n]}</b>
+            <span>{noite.map((s) => <img key={s.id} src={`/maquiagem/apl-${visualDoPasso(s).img}.jpg`} alt={tipoDe(s)} loading="lazy" />)}</span>
+            <em>{marcas.join(", ")}</em>
+          </summary>
+          <p><strong>☀️ Manhã:</strong> {manha.map(nomeDe).join(" → ")}</p>
+          <p><strong>🌙 Noite:</strong> {noite.map(nomeDe).join(" → ")}</p>
+        </details>;
+      })}
+      {especiais && <p className="maq-dica">Os produtos mais fortes entram só em alguns dias. Siga a agenda para a pele se adaptar.</p>}
+    </main>;
+  }
 
-  return <main className="shell narrow">
-    {head}
-    {sp.error && <p role="alert" className="trial-banner">{sp.error}</p>}
-
-    <ClearDraft storageKey="draft:skincare" />
-    {reviewDue && <section className="card hair-finish">
-      <h2>Hora de reavaliar a pele</h2>
-      <p>Já se passaram as {plan.revisar_em_semanas} semanas previstas para esta rotina. Um novo questionário gera um novo diagnóstico e ajusta os produtos.</p>
-      <Link href="/cuidese/skincare?novo=1" className="button-link">Fazer o novo questionário</Link>
-    </section>}
-
-    <section className="skin-today-head">
-      <p className="hair-q-title">{yesterday ? "Ontem" : "Hoje"} · {WEEKDAYS[wd]}, {dm(day)}</p>
-      <p className="look-meta">
-        {yesterday ? <Link href="/cuidese/skincare">Voltar para hoje</Link> : <Link href="/cuidese/skincare?dia=ontem">Esqueci de marcar ontem</Link>}
-      </p>
-    </section>
-
-    {nowAm ? <>{periodCard("Manhã", am, true)}{periodCard("Noite", pm, false)}</> : <>{periodCard("Noite", pm, true)}{periodCard("Manhã", am, false)}</>}
-
-    <section className="card">
-      <h2>Sua constância</h2>
-      <p><strong>{streak}</strong> {streak === 1 ? "dia" : "dias"} seguidos com a rotina em dia</p>
-      <div className="skin-week" aria-label="Últimos 7 dias">
-        {week.map((d) => {
-          const ratio = d.planned ? d.done / d.planned : 0;
-          const cls = d.before ? "off" : ratio >= 0.75 ? "full" : d.done > 0 ? "part" : "none";
-          return <div key={d.day} className="skin-dot-col">
-            <span className={`skin-dot ${cls}`} title={`${d.done} de ${d.planned} etapas`} />
-            <small>{SHORT[weekdayOf(d.day)]}</small>
-          </div>;
-        })}
-      </div>
-      <p className="look-meta">Dia em dia = 75% ou mais das etapas feitas.</p>
-    </section>
-
-    {special.length > 0 && <section className="card">
-      <h2>Ativos em dias alternados</h2>
-      <p className="look-meta">Esses produtos são mais fortes e entram só em alguns dias. Siga a agenda para a pele se adaptar.</p>
-      <ul>
-        {special.map(({ s, p }) => <li key={s.id}><strong>{s.titulo}</strong> · {p}: {s.dias.map((n) => SHORT[n]).join(", ")}</li>)}
-      </ul>
-    </section>}
-
-    {plan.produtos && <section className="card">
-      <h2>Seus produtos na rotina</h2>
+  if (sp.ver === "produtos") return <main className="shell narrow">
+    {sub("Meus produtos")}
+    {plan.produtos ? <section className="card">
       {plan.produtos.analise && <p>{plan.produtos.analise}</p>}
-      {plan.produtos.usar.length > 0 && <ul>{plan.produtos.usar.map((u, i) => <li key={i}><strong>{u.produto}</strong>{u.onde ? ` · ${u.onde}` : ""}{u.quando ? ` · ${u.quando}` : ""}</li>)}</ul>}
+      {plan.produtos.usar.length > 0 && <><p className="hair-q-title">Usar</p><ul>{plan.produtos.usar.map((u, i) => <li key={i}><strong>{u.produto}</strong>{u.onde ? ` · ${u.onde}` : ""}{u.quando ? ` · ${u.quando}` : ""}</li>)}</ul></>}
       {plan.produtos.fora.length > 0 && <><p className="hair-q-title">Ficam fora da rotina</p><ul>{plan.produtos.fora.map((u, i) => <li key={i}><strong>{u.produto}</strong>: {u.motivo}</li>)}</ul></>}
       {plan.produtos.faltam.length > 0 && <><p className="hair-q-title">O que falta comprar</p><ul>{plan.produtos.faltam.map((u, i) => <li key={i}>{u}</li>)}</ul></>}
-    </section>}
+    </section> : <p className="look-meta">A sua rotina ainda não foi montada com os seus produtos. Liste ou fotografe os rótulos e eu digo qual usar em cada etapa.</p>}
+    <Link href="/cuidese/skincare?novo=1&produtos=1" className="mk-proxima">Montar a rotina com os produtos que eu já uso</Link>
+  </main>;
 
+  if (sp.ver === "diagnostico") return <main className="shell narrow">
+    {sub("Meu diagnóstico")}
     <section className="card">
-      <h2>Cronograma da semana</h2>
-      <p className="look-meta">O que usar em cada dia{plan.produtos ? ", com os seus produtos" : ""}.</p>
-      <div className="adm-scroll"><table className="adm-table"><thead><tr><th>Dia</th><th>Manhã</th><th>Noite</th></tr></thead><tbody>
-        {[1, 2, 3, 4, 5, 6, 0].map((n) => <tr key={n}>
-          <td><strong>{SHORT[n]}</strong></td>
-          <td>{plan.manha.filter((s) => stepAppliesOn(s, n)).map((s) => s.produto || (SKIN_STEP_TYPES[s.tipo] || s.tipo)).join(" → ")}</td>
-          <td>{plan.noite.filter((s) => stepAppliesOn(s, n)).map((s) => s.produto || (SKIN_STEP_TYPES[s.tipo] || s.tipo)).join(" → ")}</td>
-        </tr>)}
-      </tbody></table></div>
-    </section>
-
-    <section className="card">
-      <h2>Seu diagnóstico</h2>
       <p>{plan.resumo}</p>
       {plan.perfil.length > 0 && <dl className="hair-profile">
         {plan.perfil.map((p) => <div key={p.rotulo}><dt>{p.rotulo}</dt><dd>{p.valor}</dd></div>)}
@@ -200,18 +154,69 @@ export default async function Skincare({ searchParams }: { searchParams: Promise
       {plan.alerta && <p className="look-meta"><strong>Atenção:</strong> {plan.alerta}</p>}
       <p className="look-meta">Reavaliar a pele em cerca de {plan.revisar_em_semanas} semanas (por volta de {dm(dayStr(new Date(active.review_at)))}).</p>
     </section>
-
-    {plan.dicas.length > 0 && <section className="card">
-      <h2>Dicas da especialista</h2>
-      <ul>{plan.dicas.map((t) => <li key={t}>{t}</li>)}</ul>
-    </section>}
-
-    {!reviewDue && <p><Link href="/cuidese/skincare?novo=1">Refazer o questionário agora</Link></p>}
-    <p><Link href="/cuidese/skincare?novo=1&produtos=1">Montar a rotina com os produtos que eu já uso</Link></p>
-
     {past.length > 0 && <details className="card">
       <summary>Rotinas anteriores</summary>
       <ul>{past.map((r: any) => <li key={r.id}>{dm(dayStr(new Date(r.started_at)))}/{String(new Date(r.started_at).getFullYear()).slice(2)} a {r.completed_at ? `${dm(dayStr(new Date(r.completed_at)))}/${String(new Date(r.completed_at).getFullYear()).slice(2)}` : "?"}</li>)}</ul>
     </details>}
+  </main>;
+
+  if (sp.ver === "dicas") return <main className="shell narrow">
+    {sub("Dicas da especialista")}
+    <ul className="mk-lista">{plan.dicas.map((t) => <li key={t}>{t}</li>)}</ul>
+  </main>;
+
+  const yesterday = sp.dia === "ontem";
+  const day = yesterday ? addDays(today, -1) : today;
+  const wd = weekdayOf(day);
+  const doneToday = new Set(logs.filter((l) => l.day === day).map((l) => l.step_id));
+  const mk = (s: SkinStep): SkinItem => ({
+    id: s.id, codigo: s.tipo, tipo: tipoDe(s), titulo: s.titulo, como_fazer: s.como_fazer, preferir: s.preferir, evitar: s.evitar,
+    exemplos: s.exemplos, done: doneToday.has(s.id), alternado: s.dias.length > 0,
+    produto: s.produto || undefined, produto_nota: s.produto_nota || undefined, semProduto: !!plan.produtos && !s.produto,
+  });
+  const am = plan.manha.filter((s) => stepAppliesOn(s, wd)).map(mk);
+  const pm = plan.noite.filter((s) => stepAppliesOn(s, wd)).map(mk);
+  const { week, streak } = skinStats(plan, new Date(active.started_at), logs);
+  const reviewDue = Date.now() > new Date(active.review_at).getTime();
+  const gaveta = (href: string, icone: string, titulo: string, texto: string) => <Link href={href} className="sc-gaveta">
+    <span>{icone} {titulo}<small>{texto}</small></span><span aria-hidden="true">›</span>
+  </Link>;
+
+  return <main className="shell narrow">
+    <Link href="/cuidese">← Cuide-se</Link>
+    <h1>Skincare</h1>
+    {sp.error && <p role="alert" className="trial-banner">{sp.error}</p>}
+
+    <ClearDraft storageKey="draft:skincare" />
+    {reviewDue && <section className="card hair-finish">
+      <h2>Hora de reavaliar a pele</h2>
+      <p>Já se passaram as {plan.revisar_em_semanas} semanas previstas para esta rotina. Um novo questionário gera um novo diagnóstico e ajusta os produtos.</p>
+      <Link href="/cuidese/skincare?novo=1" className="button-link">Fazer o novo questionário</Link>
+    </section>}
+
+    <div className="sc-semana" aria-label="Sua constância">
+      {week.slice(1).map((d) => {
+        const ratio = d.planned ? d.done / d.planned : 0;
+        const cls = d.before ? "off" : ratio >= 0.75 ? "full" : d.done > 0 ? "part" : "";
+        return <div key={d.day} title={`${d.done} de ${d.planned} etapas`}>
+          <i className={`${cls}${d.day === today ? " hoje" : ""}`} />{SHORT[weekdayOf(d.day)]}
+        </div>;
+      })}
+      <div className="sc-seq"><strong>{streak}</strong>{streak === 1 ? "dia seguido" : "dias seguidos"}</div>
+    </div>
+    {plan.alerta && <p className="maq-alerta">{plan.alerta}</p>}
+    {yesterday && <p className="maq-alerta">Marcando ontem · {WEEKDAYS[wd]}, {dm(day)}</p>}
+
+    <SkinToday key={day} routineId={active.id} day={day} am={am} pm={pm} inicial={hourNow() < 15 ? "am" : "pm"} ontem={yesterday} />
+
+    <p className="look-meta">{yesterday ? <Link href="/cuidese/skincare">Voltar para hoje</Link> : <Link href="/cuidese/skincare?dia=ontem">Esqueci de marcar ontem</Link>}</p>
+
+    {gaveta("/cuidese/skincare?ver=semana", "📅", "Sua semana", "Que produto entra em cada dia")}
+    {gaveta("/cuidese/skincare?ver=produtos", "🧴", "Meus produtos", "O que usar, o que ficou fora e o que falta")}
+    {gaveta("/cuidese/skincare?ver=diagnostico", "🔎", "Meu diagnóstico", "Tipo de pele e prioridades")}
+    {plan.dicas.length > 0 && gaveta("/cuidese/skincare?ver=dicas", "💡", "Dicas da especialista", "Cuidados do dia a dia")}
+    {gaveta("/cuidese/anamnese", "🩺", "Anamnese da pele", "O que usar e o que pausar · grátis")}
+    {gaveta("/cuidese/maquiagem/preparo", "💄", "Preparar para maquiagem", "Da limpeza ao primer · grátis")}
+    {gaveta("/cuidese/skincare?novo=1", "🔁", "Refazer o questionário", "Quando a pele mudar")}
   </main>;
 }
