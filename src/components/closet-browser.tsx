@@ -3,9 +3,10 @@ import { useState } from "react";
 import Link from "next/link";
 import { CATEGORIES, COLOR_FAMILIES, categoryLabel, STATUS_LABEL, OUT_STATUS } from "@/components/closet-options";
 
-export type ClosetPiece = { id: string; name: string; category: string; family: string; status: string; photoId: string | null; note: boolean };
+export type ClosetPiece = { id: string; name: string; category: string; family: string; status: string; photoId: string | null; note: boolean; set: boolean };
 type Initial = { q: string; category: string; family: string; out: boolean };
 
+const SETS = "Macacões e conjuntos";
 const plain = (v: string) => v.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 /** Lista das peças com busca e filtros de um toque (categoria e cor), sem recarregar a tela. */
@@ -29,12 +30,14 @@ export default function ClosetBrowser({ items, initial, children }: { items: Clo
 
   const here = items.filter((i) => OUT_STATUS.includes(i.status) === out);
   const hasOut = items.some((i) => OUT_STATUS.includes(i.status));
+  // Peças ligadas como conjunto aparecem na sua categoria e também no filtro "Conjuntos".
+  const inCategory = (i: ClosetPiece, c: string) => i.category === c || (i.set && c === SETS);
   const count = new Map<string, number>();
-  for (const i of here) count.set(i.category, (count.get(i.category) || 0) + 1);
+  for (const i of here) { count.set(i.category, (count.get(i.category) || 0) + 1); if (i.set && i.category !== SETS) count.set(SETS, (count.get(SETS) || 0) + 1); }
   const categories = [...count.keys()].sort((a, b) => count.get(b)! - count.get(a)! || CATEGORIES.indexOf(a) - CATEGORIES.indexOf(b));
   const families = COLOR_FAMILIES.filter((f) => here.some((i) => i.family === f.key));
   const words = plain(q).split(/\s+/).filter(Boolean);
-  const shown = here.filter((i) => (!category || i.category === category) && (!family || i.family === family) && words.every((w) => plain(`${i.name} ${i.category}`).includes(w)));
+  const shown = here.filter((i) => (!category || inCategory(i, category)) && (!family || i.family === family) && words.every((w) => plain(`${i.name} ${i.category}`).includes(w)));
   const filtering = !!(q || category || family);
 
   return <>
@@ -56,7 +59,7 @@ export default function ClosetBrowser({ items, initial, children }: { items: Clo
       {shown.map((i) => <Link href={`/closet/${i.id}`} key={i.id}>
         <span className="piece-photo">
           {i.photoId ? <img src={`/api/closet/photos/${i.photoId}?w=480`} loading="lazy" decoding="async" alt="" /> : <span aria-hidden="true">✦</span>}
-          {(i.note || i.status !== "ACTIVE") && <em>{i.status !== "ACTIVE" ? STATUS_LABEL[i.status] || i.status : "Atenção"}</em>}
+          {(i.note || i.set || i.status !== "ACTIVE") && <em>{i.status !== "ACTIVE" ? STATUS_LABEL[i.status] || i.status : i.note ? "Atenção" : "Conjunto"}</em>}
         </span>
         <span className="piece-name">{i.name}</span>
       </Link>)}

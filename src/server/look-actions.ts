@@ -310,7 +310,10 @@ async function generateLooksFromRequest(userId: string, request: string, maxLook
     if (!process.env.OPENAI_API_KEY) return { ok: false as const, message: "Sugestão por IA não configurada: defina OPENAI_API_KEY no servidor." };
     const budget = await bumpAndCheckAiUsage(c, userId);
     if (!budget.ok) return { ok: false as const, message: budget.message || "Limite de operações de IA atingido." };
-    const items = (await c.query("SELECT id,name,category,color,attributes FROM closet_items WHERE status='ACTIVE'")).rows;
+    const items = (await c.query("SELECT id,name,category,color,attributes,set_id FROM closet_items WHERE status='ACTIVE'")).rows;
+    // Rótulo curto no lugar do identificador do conjunto (menos texto para a IA).
+    const sets = new Map<string, string>();
+    for (const i of items as any[]) { if (i.set_id) { if (!sets.has(i.set_id)) sets.set(i.set_id, `C${sets.size + 1}`); i.conjunto = sets.get(i.set_id); } delete i.set_id; }
     if (items.length === 0) return { ok: false as const, message: "Cadastre ao menos uma peça no closet antes de pedir sugestões de look." };
     const recent = (await c.query(
       `SELECT l.name, l.occasion, (SELECT array_agg(ci.name) FROM look_items li JOIN closet_items ci ON ci.id=li.item_id WHERE li.look_id=l.id) AS pieces
@@ -335,6 +338,7 @@ async function generateLooksFromRequest(userId: string, request: string, maxLook
           text:
             `Você é uma consultora de imagem (personal stylist).${ctx.note} Pedido da cliente: "${requestWithWeather}".\n` +
             `Peças reais disponíveis no closet, com atributos de estilo já analisados (use SOMENTE estas peças, nunca invente peças novas; use os atributos — estilo, formalidade, estação, ocasiões, combina_com — pra decidir a curadoria):\n${JSON.stringify(ctx.items)}\n` +
+            (ctx.items.some((i: any) => i.conjunto) ? `Peças com o mesmo valor em "conjunto" foram feitas para combinar: pode usá-las juntas, e cada uma também pode ser usada sozinha com outras peças. Varie entre as duas formas.\n` : "") +
             (ctx.recent.length > 0 ? `Looks já sugeridos ou usados nos últimos 14 dias (evite repetir exatamente a mesma combinação; pode reutilizar peças individuais, mas varie a composição):\n${JSON.stringify(ctx.recent)}\n` : "") +
             `Monte até ${maxLooks} looks distintos e coerentes com o pedido, usando apenas essas peças. ` +
             (maxLooks > 1 ? `Se o pedido envolver múltiplos dias, monte um look por dia, variando as combinações mesmo repetindo peças individuais. ` : "") +

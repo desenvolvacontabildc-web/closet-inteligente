@@ -7,6 +7,7 @@ export default async function Closet({searchParams}:{searchParams:Promise<{q?:st
   const {q,category,cor,fora,manual,error,f_name,f_category,f_color,f_description}=await searchParams;
   const data=await withProfile(async (c,userId)=>{
     const items=(await c.query(`SELECT ci.id,ci.name,ci.category,ci.color,ci.status,ci.condition_notes,
+      (ci.set_id IS NOT NULL AND EXISTS (SELECT 1 FROM closet_items o WHERE o.set_id=ci.set_id AND o.id<>ci.id)) AS in_set,
       (SELECT p.id FROM closet_item_photos p WHERE p.item_id=ci.id ORDER BY p.created_at DESC LIMIT 1) AS photo_id
       FROM closet_items ci ORDER BY ci.created_at DESC`)).rows;
     const reviewCount=(await reviewCandidates(c,200)).length;
@@ -17,7 +18,7 @@ export default async function Closet({searchParams}:{searchParams:Promise<{q?:st
   if(!data)redirect("/");
   const {items,reviewCount,std,standardizing}=data;
   const total=items.filter((i:any)=>!OUT_STATUS.includes(i.status)).length;
-  const pieces=items.map((i:any)=>({id:i.id,name:i.name,category:i.category,family:colorFamily(i.color),status:i.status,photoId:i.photo_id||null,note:!!i.condition_notes}));
+  const pieces=items.map((i:any)=>({id:i.id,name:i.name,category:i.category,family:colorFamily(i.color),status:i.status,photoId:i.photo_id||null,note:!!i.condition_notes,set:!!i.in_set}));
   return <main className="shell">
     <span className="eyebrow">MEU CLOSET</span>
     <h1 className="closet-title">{total} {total===1?"peça":"peças"}</h1>

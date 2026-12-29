@@ -29,19 +29,23 @@ function cleanPiece(p: any): Parsed | null {
   return { name, category: clip(p?.category, 40) || "Outros", color: clip(p?.color, 40), description: clip(p?.description, 240), condition_notes: clip(p?.condition_notes, 200), attributes: attrs };
 }
 
-/** Uma foto de UMA peça -> nome, categoria, cor e atributos (para a ficha). */
-async function identifyPiece(dataUrl: string, note: string): Promise<Parsed | null> {
+/** Uma foto de UMA peça -> nome, categoria, cor e atributos (para a ficha). A foto de um conjunto de duas peças
+ * (ex.: blusa + calça) devolve as duas fichas, para cada uma poder ser usada sozinha. */
+async function identifyPiece(dataUrl: string, note: string): Promise<Parsed[] | null> {
   try {
     const out = await new OpenAI({ timeout: 60000 }).responses.create({
       model: process.env.OPENAI_VISION_MODEL || "gpt-4.1-mini",
       input: [{ role: "user", content: [
         { type: "input_text", text:
           `Você é uma stylist cadastrando uma peça no closet.${note} A foto mostra UMA peça (roupa, calçado, bolsa ou acessório), vestida ou sobre uma superfície. Se aparecer uma pessoa com várias peças, descreva só a de maior destaque. ` +
-          `Responda apenas JSON: {"name":"nome curto e descritivo em português, por exemplo Blusa de cetim verde de manga longa","category":"uma destas: ${CATEGORIES.join(", ")}","color":"cor principal","description":"uma frase","condition_notes":"só se houver amassado, mancha ou desgaste visível, senão vazio",${ATTR_HELP}}. Campos que não der para saber pela foto ficam vazios.` },
+          `Responda apenas JSON: {"name":"nome curto e descritivo em português, por exemplo Blusa de cetim verde de manga longa","category":"uma destas: ${CATEGORIES.join(", ")}","color":"cor principal","description":"uma frase","condition_notes":"só se houver amassado, mancha ou desgaste visível, senão vazio",${ATTR_HELP}}. Campos que não der para saber pela foto ficam vazios. ` +
+          `Exceção: se a foto mostrar um CONJUNTO de duas peças que dá para usar separadas (parte de cima + calça, saia ou short), responda {"pecas":[ficha da parte de cima, ficha da parte de baixo]}, cada ficha no mesmo formato e com o nome citando só aquela peça. Macacão, macaquinho, vestido e biquíni são UMA peça.` },
         { type: "input_image", image_url: dataUrl, detail: "low" },
       ] }],
     });
-    return cleanPiece(parseAiJson(out.output_text));
+    const parsed = parseAiJson(out.output_text);
+    const list = (Array.isArray(parsed?.pecas) ? parsed.pecas.slice(0, 2) : [parsed]).map(cleanPiece).filter(Boolean) as Parsed[];
+    return list.length ? list : null;
   } catch (e) { console.error("identifyPiece falhou:", e); return null; }
 }
 
@@ -96,22 +100,27 @@ export async function quickAddPieces(f: FormData) {
   if (files.length === 0) bounce("/closet/rapido", "Escolha pelo menos uma foto.");
   const ctx = await withProfile(async (c, userId) => ({ userId, tenantId: (await c.query("SELECT current_setting('app.tenant_id') t")).rows[0].t as string, note: closetNote(await closetKindC(c, userId)) }));
   if (!ctx) redirect("/");
-  let made = 0, withoutAi = 0;
+  let made = 0, withoutAi = 0, sets = 0;
   const std: string[] = [];
   for (const file of files) {
     const buf = Buffer.from(await file.arrayBuffer());
     const ai = await withProfile(async (c, userId) => (process.env.OPENAI_API_KEY ? (await bumpAndCheckAiUsage(c, userId)).ok : false));
-    let parsed: Parsed | null = null;
+    let parsed: Parsed[] | null = null;
     if (ai) parsed = await identifyPiece(`data:${file.type};base64,${buf.toString("base64")}`, ctx.note);
-    if (!parsed) { withoutAi++; parsed = { name: "Peça nova", category: "Outros", color: "", description: "", condition_notes: "", attributes: {} }; }
+    if (!parsed) { withoutAi++; parsed = [{ name: "Peça nova", category: "Outros", color: "", description: "", condition_notes: "", attributes: {} }]; }
     try {
-      const id = await withProfile(async (c, userId) => insertPiece(c, userId, parsed!, { buf, type: file.type }));
-      if (id) { made++; std.push(id); }
+      const ids = await withProfile(async (c, userId) => {
+        const created: string[] = [];
+        for (const piece of parsed!) created.push(await insertPiece(c, userId, piece, { buf, type: file.type }));
+        if (created.length > 1) await c.query("UPDATE closet_items SET set_id=$1 WHERE user_id=$2 AND id = ANY($3::uuid[])", [randomUUID(), userId, created]);
+        return created;
+      });
+      if (ids) { made += ids.length; std.push(...ids); if (ids.length > 1) sets++; }
     } catch (e) { console.error("quickAddPieces: falha ao salvar uma peça:", e); }
   }
   for (const id of std) scheduleStandardize({ userId: ctx.userId, tenantId: ctx.tenantId }, id);
   if (made === 0) bounce("/closet/rapido", "Não consegui salvar as fotos agora. Tente de novo em instantes.");
-  await flash(`${made} peça${made === 1 ? "" : "s"} adicionada${made === 1 ? "" : "s"}.${withoutAi ? ` ${withoutAi} ficou${withoutAi === 1 ? "" : "ram"} como "Peça nova": toque nela para ajustar o nome.` : " A IA já preencheu a ficha de cada uma."}`);
+  await flash(`${made} peça${made === 1 ? "" : "s"} adicionada${made === 1 ? "" : "s"}.${sets ? " Os conjuntos entraram como duas peças ligadas, para você usar juntas ou separadas." : ""}${withoutAi ? ` ${withoutAi} ficou${withoutAi === 1 ? "" : "ram"} como "Peça nova": toque nela para ajustar o nome.` : " A IA já preencheu a ficha de cada uma."}`);
   redirect("/closet");
 }
 

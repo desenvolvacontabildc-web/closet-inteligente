@@ -1233,3 +1233,8 @@ body[data-closet="MASCULINO"] .card,body[data-closet="MASCULINO"] .home-stat{bor
 .piece-photos img{width:104px;height:138px;object-fit:cover;border-radius:12px;background:var(--soft)}
 .piece-photos form{margin:0}
 .piece-photos button{margin:0;font-size:12px}
+
+/* Conjunto na tela da peça */
+.set-card .set-partner{display:flex;align-items:center;gap:12px;margin:10px 0;color:var(--ink);text-decoration:none}
+.set-partner img,.set-partner>span{width:64px;height:64px;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:var(--surface);flex:none}
+.set-partner strong{font-size:13.5px;line-height:1.3}

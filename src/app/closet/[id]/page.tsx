@@ -1,7 +1,11 @@
-import { redirect } from "next/navigation"; import { withProfile } from "@/server/profile-session"; import { updateItem,deleteItem } from "@/server/closet-actions"; import { generateLooksWithItem } from "@/server/look-actions"; import { standardizeOneItem } from "@/server/closet-standardize-actions"; import { uploadPhoto,confirmPhoto,deletePhoto } from "@/server/photo-actions"; import { analyzePhoto } from "@/server/vision-actions"; import SubmitButton from "@/components/submit-button"; import ConfirmButton from "@/components/confirm-button"; import { CATEGORIES,COLORS,STATUS_LABEL,capital,normalizeColor } from "@/components/closet-options";
-export default async function Item({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{error?:string}>}){const {id}=await params;const {error}=await searchParams;const item=await withProfile(async(c,userId)=>{const i=(await c.query("SELECT id,code,name,category,color,description,condition_notes,photo_url,confidence,status,standard_status FROM closet_items WHERE id=$1 AND user_id=$2",[id,userId])).rows[0];if(!i)return null;const photos=(await c.query("SELECT id,confidence FROM closet_item_photos WHERE item_id=$1 AND user_id=$2 ORDER BY created_at DESC",[id,userId])).rows;const usedIn=(await c.query("SELECT count(DISTINCT look_id)::int n FROM look_items WHERE item_id=$1",[id])).rows[0].n as number;const bazarPost=(await c.query("SELECT bazar_item_post($1,$2) p",[userId,id])).rows[0].p as string|null;return {...i,photos,usedIn,bazarPost};});if(!item)redirect("/closet");
+import { redirect } from "next/navigation"; import { withProfile } from "@/server/profile-session"; import { updateItem,deleteItem } from "@/server/closet-actions"; import { generateLooksWithItem } from "@/server/look-actions"; import { standardizeOneItem } from "@/server/closet-standardize-actions"; import { uploadPhoto,confirmPhoto,deletePhoto } from "@/server/photo-actions"; import { analyzePhoto } from "@/server/vision-actions"; import SubmitButton from "@/components/submit-button"; import ConfirmButton from "@/components/confirm-button"; import { CATEGORIES,COLORS,STATUS_LABEL,capital,normalizeColor,colorFamily } from "@/components/closet-options"; import { linkSet,unlinkSet } from "@/server/set-actions";
+export default async function Item({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{error?:string}>}){const {id}=await params;const {error}=await searchParams;const item=await withProfile(async(c,userId)=>{const i=(await c.query("SELECT id,code,name,category,color,description,condition_notes,photo_url,confidence,status,standard_status,set_id FROM closet_items WHERE id=$1 AND user_id=$2",[id,userId])).rows[0];if(!i)return null;const photos=(await c.query("SELECT id,confidence FROM closet_item_photos WHERE item_id=$1 AND user_id=$2 ORDER BY created_at DESC",[id,userId])).rows;const usedIn=(await c.query("SELECT count(DISTINCT look_id)::int n FROM look_items WHERE item_id=$1",[id])).rows[0].n as number;const bazarPost=(await c.query("SELECT bazar_item_post($1,$2) p",[userId,id])).rows[0].p as string|null;const others=(await c.query("SELECT ci.id,ci.name,ci.color,ci.set_id,(SELECT p.id FROM closet_item_photos p WHERE p.item_id=ci.id ORDER BY p.created_at DESC LIMIT 1) AS photo_id FROM closet_items ci WHERE ci.user_id=$1 AND ci.id<>$2 AND ci.status='ACTIVE' ORDER BY ci.name",[userId,id])).rows;return {...i,photos,usedIn,bazarPost,others};});if(!item)redirect("/closet");
 const owned=["ACTIVE","EVALUATION","ALTERATION"].includes(item.status);
 const color=normalizeColor(item.color)||item.color||"";
+const partners=item.set_id?item.others.filter((o:any)=>o.set_id===item.set_id):[];
+const free=item.others.filter((o:any)=>!partners.includes(o));
+const sameColor=free.filter((o:any)=>colorFamily(o.color)===colorFamily(item.color));
+const rest=free.filter((o:any)=>!sameColor.includes(o));
 return <main className="shell narrow">
   <a href="/closet">← Meu closet</a>
   <h1 className="piece-title">{item.name}</h1>
@@ -14,6 +18,23 @@ return <main className="shell narrow">
     {item.photos.length>0&&<form action={standardizeOneItem}><input type="hidden" name="item_id" value={item.id}/><span aria-hidden="true">🖼️</span><SubmitButton pendingText="Gerando... (até 1 minuto)">{item.standard_status==="DONE"?"Refazer foto de catálogo":"Foto de catálogo"}</SubmitButton></form>}
     {(item.bazarPost||owned)&&<a href={item.bazarPost?`/bazar/${item.bazarPost}`:`/bazar/novo?peca=${item.id}`}><span aria-hidden="true">🏷️</span>{item.bazarPost?"Ver anúncio no Bazar":"Anunciar no Bazar"}</a>}
   </div>
+  <section className="card set-card">
+    <h2>Conjunto</h2>
+    {partners.length>0?<>
+      <p className="look-meta">Faz conjunto com {partners.length===1?"esta peça":"estas peças"}. Cada uma também pode ser usada sozinha.</p>
+      {partners.map((o:any)=><a key={o.id} href={`/closet/${o.id}`} className="set-partner">{o.photo_id?<img src={`/api/closet/photos/${o.photo_id}?w=200`} alt=""/>:<span aria-hidden="true">✦</span>}<strong>{o.name}</strong></a>)}
+      <form action={unlinkSet}><input type="hidden" name="id" value={item.id}/><SubmitButton className="link" pendingText="Separando...">Separar do conjunto</SubmitButton></form>
+    </>:<p className="look-meta">Comprou junto com outra peça? Ligue as duas. Elas continuam separadas no closet.</p>}
+    <details className="more"><summary>{partners.length>0?"Ligar mais uma peça":"Ligar a outra peça"}</summary>
+      <form action={linkSet} className="form"><input type="hidden" name="id" value={item.id}/>
+        <label>Qual peça?<select name="other_id" required defaultValue=""><option value="" disabled>Escolha</option>
+          {sameColor.length>0&&<optgroup label="Da mesma cor">{sameColor.map((o:any)=><option key={o.id} value={o.id}>{o.name}</option>)}</optgroup>}
+          {rest.length>0&&<optgroup label="Outras">{rest.map((o:any)=><option key={o.id} value={o.id}>{o.name}</option>)}</optgroup>}
+        </select></label>
+        <SubmitButton pendingText="Ligando...">Ligar como conjunto</SubmitButton>
+      </form>
+    </details>
+  </section>
   <form action={updateItem} className="form">
     <input type="hidden" name="id" value={item.id}/><input type="hidden" name="confidence" value={item.confidence}/><input type="hidden" name="photo_url" value={item.photo_url||""}/>
     <label>Nome<input name="name" defaultValue={item.name} required/></label>
