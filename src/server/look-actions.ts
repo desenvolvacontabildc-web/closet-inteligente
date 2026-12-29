@@ -220,32 +220,41 @@ export async function generateLookImageQuiet(lookId: string, requestedStyle: str
   return { ok: true };
 }
 
-/** "Gostei" (salva o look em Looks Aprovados) / "Não é pra mim" -- feedback simples numa
- * imagem/composição gerada. Não interpreta "não gostei" como rejeição das peças do look. */
+/** Grava o "Gostei" / "Não é pra mim". "Não gostei" não rejeita as peças, só a composição; não apaga nada. */
+async function saveVote(lookId: string, kind: "LIKE" | "DISLIKE", context: string): Promise<boolean> {
+  if (!/^[0-9a-f-]{36}$/i.test(lookId)) return false;
+  return !!(await withProfile(async (c, userId) => {
+    const look = await c.query("SELECT status FROM looks WHERE id=$1", [lookId]);
+    if (!look.rowCount) return false;
+    await c.query(
+      "INSERT INTO look_feedback(tenant_id,user_id,look_id,kind,context) VALUES(current_setting('app.tenant_id')::uuid,$1,$2,$3,$4)",
+      [userId, lookId, kind, context],
+    );
+    if (kind === "LIKE" && look.rows[0].status !== "WORN") {
+      await c.query("UPDATE looks SET status='APPROVED', approved_at=now(), updated_at=now() WHERE id=$1", [lookId]);
+    }
+    // "Não é pra mim": sai da lista (dá pra restaurar em "Descartados").
+    if (kind === "DISLIKE" && look.rows[0].status !== "WORN") {
+      await c.query("UPDATE looks SET status='REJECTED', updated_at=now() WHERE id=$1", [lookId]);
+    }
+    return true;
+  }));
+}
+
 export async function submitLookFeedback(f: FormData) {
   const lookId = String(f.get("look_id") || "");
   const kind = String(f.get("kind") || "");
   const returnPath = String(f.get("return_path") || "/looks");
   if (kind !== "LIKE" && kind !== "DISLIKE") bounce(returnPath, "Feedback inválido.");
-  await withProfile(async (c, userId) => {
-    const look = await c.query("SELECT status FROM looks WHERE id=$1", [lookId]);
-    if (!look.rowCount) bounce(returnPath, "Look não encontrado.");
-    await c.query(
-      "INSERT INTO look_feedback(tenant_id,user_id,look_id,kind,context) VALUES(current_setting('app.tenant_id')::uuid,$1,$2,$3,$4)",
-      [userId, lookId, kind, returnPath],
-    );
-    if (kind === "LIKE" && look.rows[0].status !== "WORN") {
-      await c.query("UPDATE looks SET status='APPROVED', approved_at=now(), updated_at=now() WHERE id=$1", [lookId]);
-    }
-    // "Não é pra mim": a composição sai da lista (fica só o que foi aprovado). Não apaga nada --
-    // dá pra restaurar em "Descartados" e o feedback segue valendo para as próximas sugestões.
-    if (kind === "DISLIKE" && look.rows[0].status !== "WORN") {
-      await c.query("UPDATE looks SET status='REJECTED', updated_at=now() WHERE id=$1", [lookId]);
-    }
-    return true;
-  });
-  await flash(kind === "LIKE" ? "Look aprovado! Ele agora aparece em Looks prontos." : "Composição descartada. Ela some da lista (dá para restaurar em Descartados).", kind === "LIKE" ? "ok" : "info");
+  if (!(await saveVote(lookId, kind, returnPath))) bounce(returnPath, "Look não encontrado.");
+  await flash(kind === "LIKE" ? "Look aprovado! Ele agora aparece em Prontos." : "Look descartado. Dá para restaurar em Descartados.", kind === "LIKE" ? "ok" : "info");
   redirect(returnPath);
+}
+
+/** Decisão com um toque na lista de looks: grava sem sair do lugar da tela. */
+export async function voteLook(lookId: string, kind: "LIKE" | "DISLIKE"): Promise<{ ok: boolean }> {
+  if (kind !== "LIKE" && kind !== "DISLIKE") return { ok: false };
+  return { ok: await saveVote(lookId, kind, "/looks") };
 }
 
 /** Traz de volta uma composição descartada. */
@@ -271,6 +280,7 @@ export async function markLookWorn(f: FormData) {
     await c.query("UPDATE looks SET status='WORN', worn_at=now(), updated_at=now() WHERE id=$1", [lookId]);
     return true;
   });
+  await flash("Marcado como usado. Ele aparece na aba Usados.");
   redirect(returnPath);
 }
 
@@ -289,6 +299,8 @@ export async function submitPostUseFeedback(f: FormData) {
     );
     return true;
   });
+  const resposta = ({ AMEI: "Amei", GOSTEI: "Gostei", MUDARIA: "Mudaria algo", NAO_REPETIRIA: "Não repetiria" } as Record<string, string>)[sentiment];
+  await flash(`Anotado: ${resposta}.`);
   redirect(returnPath);
 }
 
@@ -413,10 +425,10 @@ export async function createLook(f: FormData) {
   const name = String(f.get("name") || "").trim();
   const occasion = String(f.get("occasion") || "").trim();
   const itemIds = f.getAll("items").map(String).filter(Boolean);
-  if (itemIds.length === 0) bounce("/looks", "Selecione ao menos uma peça para o look.");
-  await withProfile(async (c, userId) => {
+  if (itemIds.length === 0) bounce("/looks/montar", "Toque em ao menos uma peça para o look.");
+  const novo = await withProfile(async (c, userId) => {
     const valid = await c.query("SELECT id FROM closet_items WHERE id = ANY($1::uuid[])", [itemIds]);
-    if (valid.rowCount !== itemIds.length) bounce("/looks", "Alguma peça selecionada não pertence ao seu closet.");
+    if (valid.rowCount !== itemIds.length) bounce("/looks/montar", "Alguma peça selecionada não pertence ao seu closet.");
     const look = await c.query(
       "INSERT INTO looks(tenant_id,user_id,name,occasion) VALUES(current_setting('app.tenant_id')::uuid,$1,$2,$3) RETURNING id",
       [userId, name, occasion],
@@ -428,9 +440,11 @@ export async function createLook(f: FormData) {
         [lookId, itemId, userId],
       );
     }
-    return true;
+    return lookId as string;
   });
-  redirect("/looks");
+  if (!novo) redirect("/");
+  await flash("Look salvo! Está aqui no topo.");
+  redirect(`/looks?novos=${novo}`);
 }
 
 const APPROVED_LOOK_INTENT = /aprovad|j[áa]\s+aprovei|repetir\s+aquele|repetir\s+o\s+look/i;
@@ -439,7 +453,7 @@ export async function suggestLooks(f: FormData) {
   const request = String(f.get("request") || "").trim();
   if (!request) bounce("/looks", 'Descreva o que você precisa (ex.: "3 looks para reuniões essa semana").');
   if (APPROVED_LOOK_INTENT.test(request)) {
-    redirect("/looks?filtro=aprovados");
+    redirect("/looks?aba=prontos");
   }
   const userId = await withProfile(async (c, uid) => uid);
   if (!userId) redirect("/");
@@ -529,7 +543,7 @@ export async function uploadLookPhoto(f: FormData) {
     try { await store.putObject(process.env.S3_BUCKET || "closet-private", objectKey, buf, buf.length, { "Content-Type": file.type }); }
     catch (e) { console.error("uploadLookPhoto putObject falhou:", e); bounce("/looks", "Não foi possível enviar a foto agora. Tente de novo em instantes."); }
     await c.query(
-      "UPDATE looks SET photo_object_key=$1, photo_content_type=$2, status='PHOTOGRAPHED', photo_evaluation=NULL, photo_evaluated_at=NULL, updated_at=now() WHERE id=$3",
+      "UPDATE looks SET photo_object_key=$1, photo_content_type=$2, status=CASE WHEN status IN ('APPROVED','WORN') THEN status ELSE 'PHOTOGRAPHED' END, photo_evaluation=NULL, photo_evaluated_at=NULL, updated_at=now() WHERE id=$3",
       [objectKey, file.type, lookId],
     );
     let canEvaluate = false;
@@ -581,7 +595,8 @@ export async function uploadLookPhoto(f: FormData) {
       await withProfile(async (c) => { await c.query("UPDATE looks SET photo_evaluation=$1, photo_evaluated_at=now() WHERE id=$2", [JSON.stringify(evaluation), lookId]); return true; });
     } catch (e) { console.error("uploadLookPhoto avaliação falhou:", e); /* avaliação é um extra; falha aqui não deve impedir o upload da foto */ }
   }
-  redirect("/looks");
+  await flash("Foto enviada. Seu look está aqui no topo.");
+  redirect(`/looks?visto=${lookId}`);
 }
 
 /** Home: uma peça esquecida vira um look completo e já com imagem (usa 1 geração de imagem do plano). */

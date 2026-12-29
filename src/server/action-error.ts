@@ -11,5 +11,5 @@ import { redirect } from "next/navigation";
 export function bounce(path: string, message: string, fields?: Record<string, string>): never {
   const params = new URLSearchParams({ error: message });
   if (fields) for (const [k, v] of Object.entries(fields)) if (v) params.set(`f_${k}`, v);
-  redirect(`${path}?${params.toString()}`);
+  redirect(`${path}${path.includes("?") ? "&" : "?"}${params.toString()}`);
 }
