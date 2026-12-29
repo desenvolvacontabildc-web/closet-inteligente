@@ -1159,7 +1159,7 @@ body[data-closet="MASCULINO"] .card,body[data-closet="MASCULINO"] .home-stat{bor
 .home-head h1{font-size:32px;line-height:1.1}
 .home-head .look-meta{margin:2px 0 0}
 .day-hero{margin-top:14px;overflow:hidden;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
-.day-hero-photo{display:block;height:min(96vw,440px);background:var(--soft)}
+.day-hero-photo{display:block;height:min(68vw,300px);background:var(--soft)}
 .day-hero-photo>img{width:100%;height:100%;object-fit:contain;display:block}
 .day-hero-photo .cover-collage{grid-auto-rows:minmax(0,1fr)}
 .day-hero-photo .cover-collage img{object-fit:contain;background:var(--surface)}
