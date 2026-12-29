@@ -1153,3 +1153,14 @@ body[data-closet="MASCULINO"] .card,body[data-closet="MASCULINO"] .home-stat{bor
 .skin-prod span{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-right:6px}
 .skin-prod small{color:var(--muted)}
 .skin-prod-falta span{color:var(--muted)}
+/* atalhos da tela inicial */
+.shortcuts{margin-top:18px}
+.shortcut-hero{display:flex;align-items:center;gap:14px;padding:16px;border-radius:18px;background:color-mix(in srgb,var(--accent) 12%,var(--surface));border:2px solid var(--accent);color:var(--ink);text-decoration:none;box-shadow:var(--shadow)}
+.shortcut-hero>span:nth-child(2){flex:1}
+.shortcut-hero strong{display:block;font-family:var(--font-display);font-size:24px;line-height:1.1}
+.shortcut-hero small{display:block;font-size:13px;color:var(--ink-2);margin-top:2px}
+.shortcut-wheel{width:52px;height:52px;border-radius:50%;flex-shrink:0;background:conic-gradient(#c8473f,#e39a3b,#e8cf52,#6f9e5b,#3f8f9a,#4a63a8,#85529b,#c8473f);box-shadow:0 0 0 3px var(--surface)}
+.shortcut-arrow{font-size:28px;line-height:1;color:var(--accent)}
+.shortcut-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.shortcut-grid a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:12px 6px;min-height:86px;border-radius:16px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);color:var(--ink);font-weight:700;font-size:12px;line-height:1.25;text-decoration:none}
+.shortcut-grid a span{font-size:28px;line-height:1}

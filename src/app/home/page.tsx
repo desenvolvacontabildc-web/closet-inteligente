@@ -15,6 +15,7 @@ import { STEP_TYPES } from "@/server/hair-options";
 import AnnouncementsBanner from "@/components/announcements-banner";
 import ClosetSwitcher from "@/components/closet-switcher";
 import PushToggle from "@/components/push-toggle";
+import HomeShortcuts from "@/components/home-shortcuts";
 import { uiCopy } from "@/components/closet-ui";
 import { dayStr } from "@/server/skin-options";
 import { closetKindC } from "@/server/closet-type";
@@ -66,11 +67,12 @@ export default async function Home({searchParams}:{searchParams:Promise<{error?:
    const stats=(await c.query("SELECT (SELECT count(*) FROM closet_items WHERE status='ACTIVE')::int pecas,(SELECT count(*) FROM looks WHERE status IN ('APPROVED','WORN') AND kind NOT IN ('DAILY','TRIP','ANALYSIS'))::int looks,(SELECT count(*) FROM looks WHERE status='WORN')::int usados")).rows[0] as {pecas:number;looks:number;usados:number};
    const vitrine=(await c.query("SELECT item_id,item_name,object_key FROM storefront_list()")).rows as {item_id:string;item_name:string;object_key:string|null}[];
    const finds=(await c.query("SELECT id,title,object_key FROM list_active_finds() LIMIT 12")).rows as {id:string;title:string;object_key:string|null}[];
-   return {...p,kind,feedbackDone,joker,week,sub,aiRemaining,todayLooks,activeItems,trend,dayLook,dayPiece,novasConquistas,review,hair,skin,bazar,stats,vitrine,finds};
+   const colorimetriaPronta=(await c.query("SELECT status FROM my_module_status($1,'COLORIMETRIA')",[id])).rows[0]?.status==="CONCLUIDA";
+   return {...p,kind,feedbackDone,joker,week,sub,aiRemaining,todayLooks,activeItems,trend,dayLook,dayPiece,novasConquistas,review,hair,skin,bazar,stats,vitrine,finds,colorimetriaPronta};
  });
  if(!profile)redirect("/");
  if(!profile.onboarding_completed)redirect("/onboarding");
- const {display_name,kind,feedbackDone,joker,week,sub,aiRemaining,todayLooks,activeItems,trend,avatar_object_key,dayLook,dayPiece,novasConquistas,city,review,closet_review_snooze_until,hair,skin,bazar,stats,vitrine,finds}=profile;
+ const {display_name,kind,feedbackDone,joker,week,sub,aiRemaining,todayLooks,activeItems,trend,avatar_object_key,dayLook,dayPiece,novasConquistas,city,review,closet_review_snooze_until,hair,skin,bazar,stats,vitrine,finds,colorimetriaPronta}=profile;
  const showReview=review.length>0&&(!closet_review_snooze_until||new Date(closet_review_snooze_until)<new Date());
  const weather=await fetchCurrentWeather(city||"");
  const firstName=((display_name||"").trim().split(/\s+/)[0]||"").toLowerCase().replace(/^./,(ch:string)=>ch.toUpperCase());
@@ -127,6 +129,7 @@ export default async function Home({searchParams}:{searchParams:Promise<{error?:
        </ol>
        <div className="action-row"><Link href="/closet/rapido"><button type="button">{stats.pecas===0?"Cadastrar as primeiras peças":"Adicionar mais peças"}</button></Link><Link href={stats.pecas===0?"/looks/comprar?primeiro=1":"/looks/comprar"} className="link">{stats.pecas===0?"Quer ver um look agora? Gere o seu primeiro sem cadastrar nada":"Ainda sem peças? Monte looks com o que vale comprar"}</Link></div>
      </div>}
+     <HomeShortcuts kind={kind} quick={ui.quick} colorimetriaPronta={colorimetriaPronta}/>
      <div className="empty">
        <h2>{ui.dayLook}</h2>
        {poucasPecas&&<p className="look-meta">Suas sugestões ainda vão melhorar: quanto mais peças você cadastrar e mais looks usar/avaliar, mais o app entende sua rotina e seu estilo e mais certeiras ficam as opções.</p>}
@@ -250,16 +253,6 @@ export default async function Home({searchParams}:{searchParams:Promise<{error?:
          <div className="action-row"><Link href="/cuidese/skincare?novo=1"><strong>Fazer o novo questionário</strong></Link></div>
        </>}
      </div>}
-     <div className="quick-actions">
-       <Link href="/looks"><span aria-hidden="true">{ui.spark}</span>{ui.quick.look}</Link>
-       <Link href="/looks/comprar"><span aria-hidden="true">{ui.spark}</span>{ui.quick.wish}</Link>
-       <Link href="/looks/coringas"><span aria-hidden="true">{ui.spark}</span>Compras coringa do mês</Link>
-       <Link href="/looks/analisar"><span aria-hidden="true">{ui.spark}</span>{ui.quick.analyze}</Link>
-       <Link href="/closet"><span aria-hidden="true">{ui.spark}</span>{ui.quick.add}</Link>
-       <Link href="/vitrine"><span aria-hidden="true">{ui.spark}</span>{ui.quick.vitrine}</Link>
-       <Link href="/bazar"><span aria-hidden="true">{ui.spark}</span>{ui.quick.bazar}</Link>
-       <Link href="/mala"><span aria-hidden="true">{ui.spark}</span>{ui.quick.trip}</Link>
-     </div>
      <Link href="/looks/coringas" className="trend-teaser joker-teaser">
        <div>
          <span className="eyebrow">COMPRAS CORINGA DO MÊS</span>
