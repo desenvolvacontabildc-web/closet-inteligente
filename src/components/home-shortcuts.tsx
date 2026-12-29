@@ -36,6 +36,7 @@ export default function HomeShortcuts(p: Props) {
       : { title: "Cuidar e comprar", items: [
           { href: "/cuidese/skincare", icon: "🧴", label: "Skincare" },
           { href: "/cuidese/cronograma", icon: "💇", label: "Cabelo" },
+          { href: "/cuidese/maquiagem", icon: "💄", label: "Maquiagem" },
           bazar,
         ] },
   ];

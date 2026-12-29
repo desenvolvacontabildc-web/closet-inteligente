@@ -12,6 +12,7 @@ import { generateBodyAvatar } from "./avatar-actions";
 import { loginKeys, loginBlocked, loginFailed, loginOk } from "./rate-limit";
 import { cancelPreapproval } from "./mercadopago";
 import { flash } from "./flash";
+import { readSkinForm } from "@/components/maquiagem-data";
 const store=new Client({endPoint:(process.env.S3_ENDPOINT||"http://storage:9000").replace(/^https?:\/\//,'').split(':')[0],port:9000,useSSL:false,accessKey:process.env.S3_ACCESS_KEY_ID||"closet-web",secretKey:process.env.S3_SECRET_ACCESS_KEY||""});
 const scrypt=promisify(sc), hash=(v:string)=>createHash("sha256").update(v).digest("hex");
 async function makeHash(p:string){if(p.length<6)throw new Error("A senha deve ter pelo menos 6 caracteres.");const salt=randomBytes(16),key=await scrypt(p,salt,64) as Buffer;return `scrypt$${salt.toString("hex")}$${key.toString("hex")}`}
@@ -145,6 +146,8 @@ export async function saveOnboarding(f:FormData){
     );
     if(q.rowCount!==1) bounce("/onboarding","Não foi possível salvar seu perfil.");
     await c.query("SELECT set_closet_type($1,$2,$3)",[id,closetType,closetAge]);
+    const skin=closetType!=="INFANTIL"?readSkinForm(f):null;
+    if(skin) await c.query("UPDATE profiles SET skin_profile=$2::jsonb WHERE user_id=$1",[id,JSON.stringify(skin)]);
     return {id,bodyPhotoKey};
   });
   if(!saved) redirect("/");

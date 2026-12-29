@@ -1238,3 +1238,51 @@ body[data-closet="MASCULINO"] .card,body[data-closet="MASCULINO"] .home-stat{bor
 .set-card .set-partner{display:flex;align-items:center;gap:12px;margin:10px 0;color:var(--ink);text-decoration:none}
 .set-partner img,.set-partner>span{width:64px;height:64px;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:var(--surface);flex:none}
 .set-partner strong{font-size:13.5px;line-height:1.3}
+
+/* Maquiagem: preparo da pele e corretivo colorido */
+.maq-etapa{display:flex;gap:14px;align-items:center;margin-top:12px;padding:10px;border-radius:20px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);text-decoration:none;color:var(--ink)}
+.maq-etapa img{width:96px;height:96px;border-radius:14px;object-fit:cover;flex:none}
+.maq-etapa small,.maq-passo small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.14em;color:var(--accent)}
+.maq-etapa strong{display:block;font-family:var(--font-display);font-size:22px;font-weight:600;line-height:1.15}
+.maq-etapa em{display:block;font-style:normal;font-size:12.5px;color:var(--muted);line-height:1.35}
+.maq-dica{margin:6px 0 0;font-size:12px;line-height:1.45;color:var(--muted);background:var(--soft);border-radius:12px;padding:9px 12px}
+.maq-perfil{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;padding:10px 14px;border-radius:16px;background:var(--soft)}
+.maq-perfil span{font-size:11px;font-weight:700;color:var(--muted)}
+.maq-perfil b{display:block;font-size:13.5px;color:var(--ink)}
+.maq-alerta{margin:10px 0 0;font-size:12.5px;font-weight:700;line-height:1.4;border:1px dashed var(--gold);border-radius:12px;padding:8px 12px}
+.maq-modo{display:flex;gap:6px;margin-top:12px;background:var(--soft);padding:5px;border-radius:999px}
+.maq-modo button{flex:1;min-height:0;margin:0;padding:9px 0;border:0;border-radius:999px;background:transparent;color:var(--ink);font-size:12.5px;font-weight:800;box-shadow:none}
+.maq-modo button.on{background:var(--accent);color:#fff}
+.maq-barra{height:7px;border-radius:999px;background:var(--soft);margin-top:12px;overflow:hidden}
+.maq-barra i{display:block;height:100%;background:var(--accent);transition:width .2s}
+.maq-passo{display:flex;gap:10px;align-items:center;margin-top:10px;padding:8px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+.maq-passo .maq-abrir{flex:1;min-width:0;display:flex;gap:12px;align-items:center;margin:0;padding:0;border:0;background:transparent;color:var(--ink);text-align:left;box-shadow:none;border-radius:0}
+.maq-passo img{width:80px;height:80px;border-radius:13px;object-fit:cover;flex:none}
+.maq-passo strong{display:block;font-size:14.5px;line-height:1.25}
+.maq-passo em{display:block;margin-top:2px;font-style:normal;font-weight:500;font-size:12px;line-height:1.35;color:var(--muted)}
+.maq-passo.feito strong{color:var(--muted)}
+.maq-passo .maq-ok{width:34px;height:34px;min-height:0;flex:none;margin:0;padding:0;border-radius:50%;border:2px solid var(--line-strong);background:transparent;color:#fff;font-weight:800;box-shadow:none}
+.maq-passo.feito .maq-ok{background:var(--accent);border-color:var(--accent)}
+.maq-aberto{margin-top:12px;background:var(--surface);border:2px solid var(--accent);border-radius:22px;overflow:hidden}
+.maq-aberto>img{width:100%;aspect-ratio:1/1;max-height:420px;object-fit:cover;display:block}
+.maq-aberto>div{padding:14px 16px 16px}
+.maq-aberto h2{margin:2px 0 6px}
+.maq-aberto p,.maq-aberto li{font-size:13.5px;line-height:1.45;margin:0}
+.maq-aberto ul{margin:0;padding-left:18px}
+.maq-aberto .maq-rot{margin-top:12px;font-size:10.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.maq-aberto .maq-nota{margin-top:8px;background:var(--soft);border-radius:12px;padding:8px 12px;font-size:12.5px}
+.maq-aberto button{display:block;width:100%;margin-top:14px}
+.maq-aberto button.link{margin-top:6px}
+.maq-fim{margin-top:14px;border-radius:18px;border:1px dashed var(--gold);padding:14px 16px;text-align:center}
+.maq-fim strong{display:block;font-size:15px}.maq-fim span{display:block;font-size:12px;color:var(--muted);margin-bottom:10px}
+.maq-cores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.maq-cores button{display:flex;flex-direction:column;align-items:center;gap:6px;margin:0;padding:10px 4px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:11.5px;font-weight:800;line-height:1.2;box-shadow:none}
+.maq-cores button.on{border:2px solid var(--accent)}
+.maq-cores i,.maq-problemas i{display:inline-block;border-radius:50%;box-shadow:0 0 0 1px var(--line-strong)}
+.maq-cores i{width:30px;height:30px}
+.maq-problemas button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;margin:8px 0 0;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:13px;font-weight:600;text-align:left;box-shadow:none}
+.maq-problemas button.on{border:2px solid var(--accent)}
+.maq-problemas b{display:flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap}
+.maq-problemas i{width:16px;height:16px}
+.maq-ordem{padding-left:20px;margin:6px 0 0}.maq-ordem li{margin:4px 0;font-size:13.5px}
+.home-group>div:has(>a:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}
