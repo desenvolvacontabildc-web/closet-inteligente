@@ -4,7 +4,7 @@ import Apresentacao, { type PresData, type PresCta } from "@/components/apresent
 import { WAITLIST_URL } from "@/components/support";
 
 const TITLE = "Closet Inteligente: veja como funciona";
-const DESC = "Looks com as suas peças, mala de viagem, cores, skincare e cabelo, tudo em um app. Teste grátis por 7 dias, sem cartão.";
+const DESC = "Looks com as suas peças, cores que favorecem você, maquiagem passo a passo, pele, cabelo e mala de viagem. Teste grátis por 7 dias, sem cartão.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_URL || "https://closet.desenvolvacontabil.com.br"),

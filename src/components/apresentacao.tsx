@@ -149,7 +149,7 @@ function buildSlides(data: PresData, CTA: PresCta): S[] {
       </Phone>
     </Split> },
     { ch: "Seu closet", node: <Split key="3" tag="Passo 2" h="Tudo organizado, no bolso" sub="Veja suas peças por categoria, com foto. Toque numa peça para ver a ficha e os looks possíveis com ela."
-      bullets={["Filtros por categoria", "Looks com cada peça, em um toque", "Seu closet sempre à mão"]}>
+      bullets={["Busca e filtros por categoria e cor, em um toque", "Conjuntos ligados: use juntos ou separados", "Looks com cada peça"]}>
       <ClosetTabs />
     </Split> },
 
@@ -237,6 +237,29 @@ function buildSlides(data: PresData, CTA: PresCta): S[] {
         <div className="m-sec">Possíveis lacunas</div>
         <div className="m-pal"><div>{["#d4a017", "#708238", "#2f6f6d", "#cc5500"].map((c) => <i key={c} style={{ background: c }} />)}</div></div>
         <p className="m-foot">Exemplo.</p>
+      </Phone>
+    </Split> },
+
+    { ch: "Novidades", node: <Split key="n1" tag="Novo · Maquiagem" h={<>Prepare a pele <span className="pres-accent">antes da maquiagem</span></>} sub="Um passo a passo do jeito da sua pele, com o que é cada produto, quanto usar e onde aplicar."
+      bullets={["Muda conforme o seu tipo e tom de pele", "Imagem em cada etapa", "Versão rápida para os dias corridos"]}>
+      <Phone title="Preparar a pele">
+        {[["limpeza", "1 · Limpeza"], ["hidratante", "2 · Hidratante"], ["protetor", "3 · Protetor solar"], ["primer", "4 · Primer"]].map(([f, t]) => <div className="m-how" key={f}><img src={`/maquiagem/apl-${f}.jpg`} alt="" loading="lazy" /><b>{t}</b></div>)}
+      </Phone>
+    </Split> },
+    { ch: "Novidades", node: <Split key="n2" tag="Novo · Corretivo colorido" h={<>Que cor esconde <span className="pres-accent">cada mancha?</span></>} sub="Tem um corretivo laranja e não sabe onde passar? O app mostra, com imagem, o lugar certo de cada cor."
+      bullets={["Laranja e pêssego: olheiras e manchas escuras", "Verde: vermelhidão e espinhas", "Amarelo e lilás: o que cada um resolve"]}>
+      <Phone title="Corretivo colorido">
+        <div className="m-grid">{[["laranja", "Laranja"], ["verde", "Verde"], ["pessego", "Pêssego"], ["amarelo", "Amarelo"]].map(([f, t]) => <figure key={f}><img src={`/maquiagem/cor-${f}.jpg`} alt={`Onde aplicar o corretivo ${t.toLowerCase()}`} loading="lazy" /><figcaption>{t}</figcaption></figure>)}</div>
+      </Phone>
+    </Split> },
+    { ch: "Novidades", node: <Split key="n3" tag="Novo · Anamnese da pele" h={<>O que usar <span className="pres-accent">e o que pausar</span></>} sub="Conte os seus cuidados, como a pele está hoje e o que você tem em casa. O app separa o que entra na rotina e o que fica de fora, com o motivo."
+      bullets={["Considera gestação, sensibilidade e procedimentos", "Avisa o que não misturar", "Rotina de manhã e de noite com imagens"]}>
+      <Phone title="Anamnese da pele">
+        <div className="m-say"><b>Pode usar</b>Vitamina C de manhã, sempre com protetor solar por cima.</div>
+        <div className="m-say"><b>Use com cuidado</b>Ácido à noite, poucas vezes por semana.</div>
+        <div className="m-say"><b>Não use agora</b>Esfoliante, enquanto a pele estiver ardendo.</div>
+        <div className="m-how"><img src="/maquiagem/apl-retinol.jpg" alt="" loading="lazy" /><b>Onde e quanto aplicar</b></div>
+        <p className="m-foot">Exemplo. O app orienta, mas não substitui a consulta com dermatologista.</p>
       </Phone>
     </Split> },
 
