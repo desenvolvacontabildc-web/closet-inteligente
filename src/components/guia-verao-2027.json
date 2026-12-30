@@ -1,0 +1,31 @@
+{
+  "titulo": "Verão 2027",
+  "cor": { "nome": "Aqua Splash", "hex": "#7fd0cd", "texto": "O azul-esverdeado que a Pantone escolheu como cor de 2027.", "coringa": "Use em um ponto só do look, com marrom chocolate ou off-white.", "cores": ["verde menta", "turquesa", "agua"] },
+  "cores": [
+    { "nome": "Amarelo manteiga", "hex": "#f3dc8b", "cores": ["amarelo claro", "amarelo"] },
+    { "nome": "Azul", "hex": "#2f55b5", "cores": ["azul royal", "azul", "azul marinho", "azul claro"] },
+    { "nome": "Marrom chocolate", "hex": "#5a3424", "cores": ["marrom", "caramelo"] },
+    { "nome": "Verde", "hex": "#6f8250", "cores": ["verde oliva", "verde menta", "verde", "verde claro"] },
+    { "nome": "Rosa", "hex": "#e58aa6", "cores": ["rosa", "pink", "rosa claro"] },
+    { "nome": "Laranja", "hex": "#e2723a", "cores": ["laranja", "terracota", "coral"] },
+    { "nome": "Vermelho", "hex": "#c22f2f", "cores": ["vermelho"] },
+    { "nome": "Lavanda", "hex": "#b5a1d6", "cores": ["lilas", "lavanda"] }
+  ],
+  "coringas": [
+    { "tipo": "Cores", "itens": "Off-white, marrom chocolate e caramelo vão com quase todas as cores do ano." },
+    { "tipo": "Modelos", "itens": "Blazer acinturado, saia midi lisa, sandália de tiras e bolsa trançada." }
+  ],
+  "tendencias": [
+    { "id": "saias", "titulo": "Saias em destaque", "texto": "Midi, abaixo do joelho e assimétricas são uma das grandes apostas.", "coringa": "Saia midi lisa em marrom ou off-white. Vai com camiseta, blazer, salto ou rasteira.", "somente": ["Saias"], "nome": "midi|longa|assimetric" },
+    { "id": "alfaiataria", "titulo": "Alfaiataria com cintura marcada", "texto": "Blazers, coletes e conjuntos, com o cinto desenhando a cintura.", "coringa": "Blazer off-white acinturado. Serve no trabalho e à noite.", "categorias": ["Blazers", "Coletes"], "nome": "alfaiataria" },
+    { "id": "transparencia", "titulo": "Renda e transparência", "texto": "Detalhes de renda, tule e tecidos leves, em blusas e sobreposições.", "coringa": "Blusa de renda off-white, sob o blazer ou com jeans.", "nome": "renda|transparen|tule|chiffon|lese|laise" },
+    { "id": "camisola", "titulo": "Vestido fluido e estilo camisola", "texto": "Cetim, alcinhas, drapeados e caimento solto.", "coringa": "Vestido liso acetinado em marrom ou vinho. De dia com rasteira, de noite com salto.", "somente": ["Vestidos"], "nome": "cetim|acetinado|alcinha|camisola|drapead|franzido|fluid" },
+    { "id": "capri", "titulo": "Capri e balonê", "texto": "A capri voltou, e a calça de volume arredondado aparece nas passarelas.", "coringa": "Capri preta de alfaiataria, com blusa soltinha e bico fino.", "somente": ["Calças"], "nome": "capri|balone|balao" },
+    { "id": "sapato", "titulo": "Sapato com laço ou detalhe de joia", "texto": "Laços, pedrarias e metais transformam um look simples.", "coringa": "Sandália de tiras em champanhe ou dourado.", "somente": ["Sapatos"], "nome": "laco|strass|pedra|joia|dourad|glitter|tacha" },
+    { "id": "sapatilha", "titulo": "Sapatilha colorida e mocassim mule", "texto": "Conforto com bico fino, cor e o mocassim aberto atrás.", "coringa": "Mocassim mule caramelo.", "somente": ["Sapatos"], "nome": "sapatilha|mocassim|mule|bico fino|rasteir" },
+    { "id": "bolsa", "titulo": "Bolsa trançada e hobo", "texto": "Couro trançado e a bolsa macia de alça curta.", "coringa": "Bolsa de couro trançado caramelo. Combina com todas as cores da temporada.", "somente": ["Bolsas"], "nome": "trancad|hobo|meia lua|palha|rafia" },
+    { "id": "estampa", "titulo": "Poá, franjas e animal print", "texto": "Um detalhe marcante por vez.", "coringa": "Onça em um sapato ou acessório, como se fosse um neutro.", "nome": "\\bpoa\\b|onca|animal|franja|cobra" }
+  ],
+  "combinacoes": [["Chocolate", "#5a3424", "Aqua", "#7fd0cd"], ["Off-white", "#f4efe6", "Caramelo", "#b0743c"], ["Manteiga", "#f3dc8b", "Marrom", "#8e5a3c"], ["Azul royal", "#2f55b5", "Dourado", "#c4a04a"], ["Verde-oliva", "#6f8250", "Bege", "#d9c3a5"], ["Vinho", "#7a263a", "Rosa claro", "#f2c3ce"]],
+  "fontes": "Cor do ano: Pantone. Tendências reunidas de ELLE Brasil, NSC Total, NC News e Correio Braziliense. São apostas da temporada, não um ranking de vendas."
+}
