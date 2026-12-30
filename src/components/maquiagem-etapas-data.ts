@@ -15,17 +15,17 @@ export const ETAPAS = [
 export const SEM_IMAGEM = new Set<string>([]);
 
 export const FORMAS = [
-  { id: "oval", nome: "Oval", como: "Um pouco mais comprido que largo.",
+  { id: "oval", nome: "Oval", sobrancelha: "Arco natural e suave.", como: "Um pouco mais comprido que largo.",
     contorno: "Um traço curto abaixo de cada maçã, vindo da orelha.", blush: "Nas maçãs, subindo em direção às têmporas.", luz: "Alto das maçãs, dorso do nariz e acima do lábio." },
-  { id: "redondo", nome: "Redondo", como: "Largura e comprimento parecidos, sem cantos.",
+  { id: "redondo", nome: "Redondo", sobrancelha: "Arco mais alto, para alongar o rosto.", como: "Largura e comprimento parecidos, sem cantos.",
     contorno: "Nas laterais, da têmpora ao queixo, e em diagonal abaixo das maçãs.", blush: "Em diagonal, bem alto, puxando para as têmporas.", luz: "Centro da testa, dorso do nariz e ponta do queixo." },
-  { id: "quadrado", nome: "Quadrado", como: "Mandíbula marcada, testa larga.",
+  { id: "quadrado", nome: "Quadrado", sobrancelha: "Arco arredondado, sem cantos.", como: "Mandíbula marcada, testa larga.",
     contorno: "Nos cantos da mandíbula e nos cantos da testa.", blush: "Em círculos sobre as maçãs.", luz: "Centro da testa, abaixo dos olhos e queixo." },
-  { id: "coracao", nome: "Coração", como: "Testa larga e queixo fino.",
+  { id: "coracao", nome: "Coração", sobrancelha: "Curva delicada, com arco baixo.", como: "Testa larga e queixo fino.",
     contorno: "Nas laterais da testa e um toque na ponta do queixo.", blush: "Nas maçãs, na horizontal, em direção às orelhas.", luz: "Alto das maçãs e laterais da mandíbula." },
-  { id: "alongado", nome: "Alongado", como: "Bem mais comprido que largo.",
+  { id: "alongado", nome: "Alongado", sobrancelha: "Mais reta, para encurtar o rosto.", como: "Bem mais comprido que largo.",
     contorno: "Na raiz do cabelo, no alto da testa, e embaixo do queixo.", blush: "Na horizontal, sobre as maçãs.", luz: "Só no alto das maçãs." },
-  { id: "diamante", nome: "Diamante", como: "Maçãs largas, testa e queixo estreitos.",
+  { id: "diamante", nome: "Diamante", sobrancelha: "Arco suave e curvo.", como: "Maçãs largas, testa e queixo estreitos.",
     contorno: "Na parte de fora, abaixo das maçãs.", blush: "Sobre as maçãs.", luz: "Centro da testa e queixo." },
 ] as const;
 export type Forma = (typeof FORMAS)[number]["id"];

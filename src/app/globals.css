@@ -1346,6 +1346,10 @@ body[data-closet="MASCULINO"] .card,body[data-closet="MASCULINO"] .home-stat{bor
 .mk-passo strong{display:block;font-size:15px;margin-bottom:3px}.mk-passo p{margin:0;font-size:13px;line-height:1.45}
 .mk-passo em{display:block;margin-top:5px;font-style:normal;font-size:12.5px;font-weight:700;color:var(--accent);line-height:1.35}
 .mk-grande{width:100%;border-radius:22px;display:block;margin-top:12px}
+.shell .mk-design{list-style:none;margin:0;padding:0}.mk-design li{margin-top:12px;border-radius:22px;overflow:hidden;background:var(--surface);border:1px solid var(--line)}
+.mk-design img{width:100%;aspect-ratio:4/3;object-fit:cover;object-position:50% 25%;display:block}.mk-design li:nth-child(2) img{aspect-ratio:1}.mk-design li:nth-child(5) img{object-position:top}
+.mk-design strong{display:flex;align-items:center;gap:9px;padding:11px 13px 0;font-size:16px}.mk-design strong span{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:50%;background:var(--accent);color:#fff;font-size:14px}
+.mk-design p{margin:0;padding:6px 13px 13px;font-size:13.5px;line-height:1.45}
 .mk-lista{list-style:none;margin:10px 0 0;padding:0}.mk-lista li{margin-top:7px;padding:10px 13px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:13.5px;line-height:1.45}.mk-lista b{color:var(--accent)}
 .mk-cores{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px;font-size:12px}.mk-cores b{width:100%}
 .mk-cores span{display:flex;align-items:center;gap:6px}.mk-cores i{width:28px;height:28px;border-radius:50%;border:1px solid var(--line-strong)}
