@@ -49,11 +49,12 @@ export async function gerarDossie(input: DraftInput): Promise<Dossie & { nota_in
     `6. Os looks usam SOMENTE peças da lista do closet, pelo id. Cada look precisa ser vestível (parte de cima e de baixo, ou vestido/macacão, e calçado quando houver). Cubra as ocasiões que ela marcou, em especial a situação difícil que descreveu. Se faltar peça para uma ocasião, diga em "comprar".\n` +
     `7. Se uma informação estiver faltando ou a foto não permitir ver, não invente.\n` +
     `8. Todos os campos, menos "nota_interna", serão lidos por ${fem ? "a cliente" : "o cliente"}: não escreva observações de bastidor, dúvidas, "conferir", "rascunho" nem comentários sobre estas instruções. O que a profissional precisa conferir vai somente em "nota_interna".\n\n` +
+    (!fem ? `CABELO E BARBA\n- Deixe "quero" e "perfil" como listas vazias. Em "finalizacao", indique corte, comprimento, acabamento e barba pelo formato do rosto, textura, rotina e o que ele quer transmitir.\n\n` :
     `CABELO\n` +
     `- Catálogo de cortes (use somente estes ids): ${CABELOS.map((c) => `${c.id}=${c.nome}`).join("; ")}.\n` +
     `- "quero": avalie cada corte que ela escolheu à luz do rosto, da textura, da rotina e do que ela quer transmitir: se funciona, como adaptar (comprimento, repartição, franja, camadas) e o que exige de manutenção. Seja honesta quando não for o melhor, e diga a alternativa. Se ela não escolheu nenhum, deixe vazio.\n` +
     `- "perfil": 2 ou 3 cortes que o PERFIL dela sugere, respeitando a textura natural e a química atual, e explicando o que cada um comunica. Se ela não quer mexer no cabelo, sugira formas de arrumar e prender sem cortar.\n` +
-    `- "finalizacao": repartição, acabamento, cor (conforme a cartela) e cuidado que cabe no tempo dela.\n\n` +
+    `- "finalizacao": repartição, acabamento, cor (conforme a cartela) e cuidado que cabe no tempo dela.\n\n`) +
     `BASE (definida pelo método, não alterar)\n${base.map((b) => `- ${b.titulo}. ${b.texto}`).join("\n")}\n\n` +
     `RESPOSTAS\n${respostas(input.answers, fem)}\n\n` +
     `COLORIMETRIA\n${input.dossier ? JSON.stringify(input.dossier).slice(0, 4000) : "não feita"}\n\n` +
@@ -95,5 +96,6 @@ export async function gerarDossie(input: DraftInput): Promise<Dossie & { nota_in
   }
   if (!parsed) throw last || new Error("A IA não devolveu um dossiê válido.");
   // nota_interna fica só no rascunho: ao salvar ou liberar, normalizar() a descarta.
+  if (!fem && parsed.cabelo) parsed.cabelo = { ...parsed.cabelo, quero: [], perfil: [] };
   return { ...normalizar(parsed, new Set(input.items.map((i) => i.id))), base, nota_interna: String(parsed.nota_interna || "").slice(0, 1500) };
 }

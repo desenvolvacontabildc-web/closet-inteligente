@@ -94,9 +94,9 @@ export default async function RevisarConsultoria({ params, searchParams }: { par
       <Texto nome="estilo_texto" rotulo="O que isso significa na vida dela" valor={d?.estilo_texto} rows={6} />
       <Texto nome="pontos_fortes" rotulo="Pontos fortes" dica="Um por linha." valor={linhas(d?.pontos_fortes)} />
       <Texto nome="rosto" rotulo="Perto do rosto" dica="Um por linha, no formato Título: texto." valor={pares(d?.rosto)} rows={8} />
-      <Cabelo grupo="perfil" titulo="Cabelo: o que o perfil sugere" cortes={d?.cabelo?.perfil || []} />
-      <Cabelo grupo="quero" titulo="Cabelo: o que ela quer experimentar" cortes={d?.cabelo?.quero || []} />
-      <Texto nome="finalizacao" rotulo="Cabelo: finalização e cuidados" valor={d?.cabelo?.finalizacao} />
+      {fem && <Cabelo grupo="perfil" titulo="Cabelo: o que o perfil sugere" cortes={d?.cabelo?.perfil || []} />}
+      {fem && <Cabelo grupo="quero" titulo="Cabelo: o que ela quer experimentar" cortes={d?.cabelo?.quero || []} />}
+      <Texto nome="finalizacao" rotulo={fem ? "Cabelo: finalização e cuidados" : "Cabelo e barba"} valor={d?.cabelo?.finalizacao} />
       <Texto nome="corpo" rotulo="Modelagens" dica="Um por linha, no formato Título: texto." valor={pares(d?.corpo)} rows={10} />
 
       <h3>Looks com as peças dela</h3>

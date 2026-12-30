@@ -13,20 +13,20 @@ import PhotoPicker from "@/components/photo-picker";
 import PrintButton from "@/components/print-button";
 import SubmitButton from "@/components/submit-button";
 
-function CampoForm({ c, value }: { c: Campo; value: any }) {
+function CampoForm({ c, value, fem }: { c: Campo; value: any; fem: boolean }) {
   const opcoes = (c.opcoes || []).map((o) => ({ value: o, label: o }));
   if (c.tipo === "um") return <Question title={c.rotulo} hint={c.dica}><Chips name={c.nome} options={opcoes} value={value} /></Question>;
   if (c.tipo === "varios") return <Question title={c.rotulo} hint={c.dica}><MaxPick max={c.max || 99}><Chips name={c.nome} options={opcoes} value={value} multiple /></MaxPick></Question>;
   if (c.tipo === "estilos" || c.tipo === "cabelos") {
     const sel = new Set<string>(Array.isArray(value) ? value : []);
     const itens = c.tipo === "estilos"
-      ? ESTILOS.map((e) => ({ id: e.id, nome: e.nome, texto: e.texto, img: `/consultoria/estilo-${e.id}.jpg` }))
+      ? ESTILOS.map((e) => ({ id: e.id, nome: e.nome, texto: e.texto, img: fem ? `/consultoria/estilo-${e.id}.jpg` : "" }))
       : CABELOS.map((e) => ({ id: e.id, nome: e.nome, texto: e.comprimento, img: `/consultoria/cabelo-${e.id}.jpg` }));
     return <Question title={c.rotulo} hint={c.dica}>
       <MaxPick max={c.max || 3}><div className="cs-cards">
         {itens.map((i) => <label key={i.id}>
           <input type="checkbox" name={c.nome} value={i.id} defaultChecked={sel.has(i.id)} />
-          <img src={i.img} alt="" loading="lazy" />
+          {i.img && <img src={i.img} alt="" loading="lazy" />}
           <b>{i.nome}</b><small>{i.texto}</small>
         </label>)}
       </div></MaxPick>
@@ -131,7 +131,7 @@ export default async function Consultoria({ searchParams }: { searchParams: Prom
       {temMedidas && <MedidasGuia fem={kind !== "MASCULINO"} />}
       <form action={saveConsultoriaStep} className="card" key={etapa}>
         <input type="hidden" name="step" value={etapa} />
-        {e.campos.map((c) => <CampoForm key={c.nome} c={c} value={a[c.nome]} />)}
+        {e.campos.map((c) => <CampoForm key={c.nome} c={c} value={a[c.nome]} fem={kind !== "MASCULINO"} />)}
         <SubmitButton pendingText="Salvando...">Salvar e continuar</SubmitButton>
       </form>
     </main>;
