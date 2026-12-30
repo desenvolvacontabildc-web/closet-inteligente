@@ -12,7 +12,7 @@ export const ETAPAS = [
 ] as const;
 
 /** Imagens que ainda não foram geradas: a tela mostra o texto sem a figura. */
-export const SEM_IMAGEM = new Set<string>(["mk-sobrancelha", "mk-sombra"]);
+export const SEM_IMAGEM = new Set<string>([]);
 
 export const FORMAS = [
   { id: "oval", nome: "Oval", como: "Um pouco mais comprido que largo.",
