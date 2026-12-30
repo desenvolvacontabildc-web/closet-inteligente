@@ -2,7 +2,7 @@ import { SUPPORT_URL, SUPPORT_PHONE } from "@/components/support";
 export default function Termos(){return <main className="shell narrow">
 <a href="/">← Voltar</a>
 <h1>Termos de Uso</h1>
-<p><em>Versão de teste fechado — última atualização: 09/11/2026.</em></p>
+<p><em>Versão de teste fechado — última atualização: 30/12/2026.</em></p>
 
 <h2>1. O que é o Closet Inteligente</h2>
 <p>O Closet Inteligente é um aplicativo de consultoria de imagem e organização de guarda-roupa, operado por Ilka Mariano. Você está usando uma <strong>versão de teste fechado</strong>: funcionalidades podem mudar, falhar ou ser removidas, e não há garantia de disponibilidade contínua do serviço.</p>
@@ -22,6 +22,8 @@ export default function Termos(){return <main className="shell narrow">
 <li><strong>Atraso:</strong> se o pagamento passar de 5 dias de atraso, o acesso é suspenso até a regularização. Seus dados continuam guardados;</li>
 <li><strong>Cancelamento e reembolso:</strong> você pode cancelar quando quiser. Para contratações feitas pela internet vale o direito de arrependimento em até 7 dias previsto no Código de Defesa do Consumidor. Em caso de cobrança indevida ou falha do serviço, fale com a administradora.</li>
 </ul>
+
+<p><strong>Colorimetria e Consultoria de imagem</strong> são compras únicas por Pix, que podem ser feitas sem plano e acompanham um período de closet de brinde, contado a partir do pagamento. O resultado continua disponível na sua conta depois do brinde. A Consultoria é entregue em até 5 dias úteis depois que você envia as respostas, as fotos e cadastra o mínimo de peças. Você pode desistir em até 7 dias da compra e receber o valor de volta (art. 49 do Código de Defesa do Consumidor), falando com o suporte. As recomendações são orientações de imagem e estilo: não substituem avaliação médica nem de outros profissionais de saúde e beleza.</p>
 
 <h2>5. Uso aceitável</h2>
 <p>Use o aplicativo apenas para o seu próprio guarda-roupa e a sua imagem. Não é permitido enviar fotos de terceiros sem autorização, usar o serviço para fins ilícitos, tentar acessar dados de outras usuárias ou burlar os limites do plano.</p>

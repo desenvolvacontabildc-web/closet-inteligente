@@ -28,6 +28,8 @@ export default async function Home({searchParams}:{searchParams:Promise<{error?:
    if(!p)return null;
    const sub=(await c.query("SELECT * FROM my_subscription($1)",[id])).rows[0];
    const aiRemaining=await aiUsageRemaining(c,id);
+   // Quem comprou Colorimetria ou Consultoria tem o closet de brinde: a faixa fala em brinde, não em teste.
+   const brinde=(await c.query("SELECT 1 FROM extra_my_pending_charge($1,'CONSULTORIA') WHERE status='approved' UNION ALL SELECT 1 FROM extra_my_pending_charge($1,'COLORIMETRIA') WHERE status='approved'",[id])).rowCount!>0;
    const novasConquistas=await checkAndGrantMilestones(c,id);
    const todayLooks=(await c.query(`SELECT l.id,l.name,l.occasion,l.illustration_object_key IS NOT NULL AS has_illustration,
      (SELECT lf.kind FROM look_feedback lf WHERE lf.look_id=l.id ORDER BY lf.created_at DESC LIMIT 1) AS last_feedback,
@@ -68,11 +70,11 @@ export default async function Home({searchParams}:{searchParams:Promise<{error?:
    const stats=(await c.query("SELECT (SELECT count(*) FROM closet_items WHERE status='ACTIVE')::int pecas,(SELECT count(*) FROM looks WHERE status IN ('APPROVED','WORN') AND kind NOT IN ('DAILY','TRIP','ANALYSIS'))::int looks,(SELECT count(*) FROM looks WHERE status='WORN')::int usados")).rows[0] as {pecas:number;looks:number;usados:number};
    const vitrine=(await c.query("SELECT item_id,item_name,object_key FROM storefront_list()")).rows as {item_id:string;item_name:string;object_key:string|null}[];
    const finds=(await c.query("SELECT id,title,object_key FROM list_active_finds() LIMIT 12")).rows as {id:string;title:string;object_key:string|null}[];
-   return {...p,kind,feedbackDone,joker,week,sub,aiRemaining,todayLooks,activeItems,trend,dayLook,dayPiece,novasConquistas,review,hair,skin,bazar,stats,vitrine,finds};
+   return {...p,kind,feedbackDone,joker,week,sub,aiRemaining,todayLooks,activeItems,trend,dayLook,dayPiece,novasConquistas,review,hair,skin,bazar,stats,vitrine,finds,brinde};
  });
  if(!profile)redirect("/");
  if(!profile.onboarding_completed)redirect("/onboarding");
- const {display_name,kind,feedbackDone,joker,week,sub,aiRemaining,todayLooks,activeItems,trend,avatar_object_key,dayLook,dayPiece,novasConquistas,city,review,closet_review_snooze_until,hair,skin,bazar,stats,vitrine,finds}=profile;
+ const {display_name,kind,feedbackDone,joker,week,sub,aiRemaining,todayLooks,activeItems,trend,avatar_object_key,dayLook,dayPiece,novasConquistas,city,review,closet_review_snooze_until,hair,skin,bazar,stats,vitrine,finds,brinde}=profile;
  const showReview=review.length>0&&(!closet_review_snooze_until||new Date(closet_review_snooze_until)<new Date());
  const weather=await fetchCurrentWeather(city||"");
  const firstName=((display_name||"").trim().split(/\s+/)[0]||"").toLowerCase().replace(/^./,(ch:string)=>ch.toUpperCase());
@@ -89,7 +91,8 @@ export default async function Home({searchParams}:{searchParams:Promise<{error?:
    {novasConquistas.map((m:any)=>(
      <div className="trial-banner" key={m.reason}><p>Parabéns! Você completa {MILESTONE_LABEL[m.reason]||m.reason} de Closet Inteligente e ganhou {m.credits} créditos bônus de geração de imagem!</p></div>
    ))}
-   {trialDaysLeft!==null&&<div className="trial-banner"><p>{trialDaysLeft>0?`Faltam ${trialDaysLeft} dia${trialDaysLeft===1?"":"s"} do seu teste gratuito.`:"Seu teste gratuito termina hoje."} <Link href="/assinatura">Escolha um plano</Link> para manter o acesso ao seu Closet.</p></div>}
+   {trialDaysLeft!==null&&brinde&&<div className="trial-banner"><p>🎁 Seu closet de brinde vale até {new Date(sub.trial_ends_at).toLocaleDateString("pt-BR")}. <Link href="/assinatura">Ver planos</Link> para continuar depois.</p></div>}
+   {trialDaysLeft!==null&&!brinde&&<div className="trial-banner"><p>{trialDaysLeft>0?`Faltam ${trialDaysLeft} dia${trialDaysLeft===1?"":"s"} do seu teste gratuito.`:"Seu teste gratuito termina hoje."} <Link href="/assinatura">Escolha um plano</Link> para manter o acesso ao seu Closet.</p></div>}
    <section className="welcome home-head">
      <div className="ux-topo">
        <div>

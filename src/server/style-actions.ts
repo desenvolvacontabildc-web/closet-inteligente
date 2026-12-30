@@ -17,7 +17,7 @@ function labelsFor(list: { value: string; label: string }[], values: string[]): 
 /** Reabre o questionário pra quem tem um resultado salvo no formato antigo (antes da
  * reforma visual com paleta de cores reais) ou simplesmente quer refazer a análise. */
 export async function restartColorimetria() {
-  const saved = await withProfile(async (c, userId) => { await c.query("SELECT restart_my_colorimetria($1)", [userId]); return true; });
+  const saved = await withProfile(async (c, userId) => { await c.query("SELECT restart_my_colorimetria($1)", [userId]); return true; }, { allowSuspended: true });
   if (!saved) redirect("/");
   redirect("/colorimetria?step=1");
 }
@@ -44,7 +44,7 @@ export async function saveColorStep(f: FormData) {
     const updated = { ...current, ...patch };
     await c.query("UPDATE style_profiles SET answers=$1::jsonb WHERE user_id=$2", [JSON.stringify(updated), userId]);
     return true;
-  });
+  }, { allowSuspended: true });
   redirect(`/colorimetria?step=${step + 1}`);
 }
 
@@ -123,7 +123,7 @@ export async function generateColorimetria(f: FormData) {
     if (!budget.ok) return { ok: false as const, message: budget.message || "Limite de operações de IA atingido." };
     const answers = (await c.query("SELECT answers FROM style_profiles WHERE user_id=$1", [userId])).rows[0]?.answers || {};
     return { ok: true as const, answers };
-  });
+  }, { allowSuspended: true });
   if (!ctx) redirect("/colorimetria");
   if (!ctx.ok) bounce("/colorimetria", ctx.message);
 
@@ -155,7 +155,7 @@ export async function generateColorimetria(f: FormData) {
     );
     await c.query("SELECT complete_my_module($1,'COLORIMETRIA')", [userId]);
     return true;
-  });
+  }, { allowSuspended: true });
   if (!saved) redirect("/colorimetria");
   redirect("/colorimetria");
 }

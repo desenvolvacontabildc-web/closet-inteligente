@@ -21,33 +21,37 @@ async function issue(c:any,id:string){const t=randomBytes(32).toString("base64ur
 export async function register(f:FormData){
   const email=String(f.get("email")||"").trim().toLowerCase(),name=String(f.get("name")||"").trim(),terms=f.get("terms")==="on",password=String(f.get("password")||"");
   const referralCode=String(f.get("referral_code")||"").trim().toLowerCase()||null;
-  if(!/^\S+@\S+\.\S+$/.test(email)||!name)bounce("/","Informe nome e e-mail válidos.");
-  if(!terms)bounce("/","É necessário aceitar os Termos de Uso e a Política de Privacidade.");
+  // Cadastro pela página de venda (Colorimetria ou Consultoria): não precisa de convite, mas também não ganha teste; o acesso vem com o Pix.
+  const produtoRaw=String(f.get("produto")||"");const produto=produtoRaw==="colorimetria"||produtoRaw==="consultoria"?produtoRaw:"";
+  const back=produto?`/comprar/${produto}`:"/";
+  if(!/^\S+@\S+\.\S+$/.test(email)||!name)bounce(back,"Informe nome e e-mail válidos.");
+  if(!terms)bounce(back,"É necessário aceitar os Termos de Uso e a Política de Privacidade.");
   const whatsapp=String(f.get("whatsapp")||"").trim();
-  if(whatsapp.replace(/\D/g,"").length<10)bounce("/","Informe o seu WhatsApp com DDD (ex.: 81 98888-7777).");
-  if(password.length<6)bounce("/","A senha deve ter pelo menos 6 caracteres.");
+  if(whatsapp.replace(/\D/g,"").length<10)bounce(back,"Informe o seu WhatsApp com DDD (ex.: 81 98888-7777).");
+  if(password.length<6)bounce(back,"A senha deve ter pelo menos 6 caracteres.");
   // Cadastro por convite: sem um código válido não cria conta (o código é conferido de verdade mais abaixo).
   const inviteOnly=(await getPool().query("SELECT get_signup_mode() m")).rows[0]?.m==="INVITE";
-  if(inviteOnly&&!String(f.get("offer_code")||"").trim())bounce("/","O cadastro está aberto só por convite no momento. Se você foi selecionada, use o código que recebeu. Se não, entre na lista de espera pelo WhatsApp (81) 98768-6722.");
+  if(!produto&&inviteOnly&&!String(f.get("offer_code")||"").trim())bounce("/","O cadastro está aberto só por convite no momento. Se você foi selecionada, use o código que recebeu. Se não, entre na lista de espera pelo WhatsApp (81) 98768-6722.");
   const ph=await makeHash(password);
   const c=getPool();const x=await c.connect();
   try{
     await x.query("BEGIN");
     const id=(await x.query("SELECT user_id FROM register_account($1,$2,$3,$4,$5)",[email,ph,name,terms,referralCode])).rows[0].user_id;
     // Código de teste (oferta de R$ 1,99 por 7 dias no Pix): se for inválido, desfaz o cadastro e avisa.
-    const wmsg=(await x.query("SELECT set_my_whatsapp($1,$2) m",[id,whatsapp])).rows[0].m;if(wmsg)bounce("/",wmsg);
-    const offerCode=String(f.get("offer_code")||"").trim().toLowerCase();
+    const wmsg=(await x.query("SELECT set_my_whatsapp($1,$2) m",[id,whatsapp])).rows[0].m;if(wmsg)bounce(back,wmsg);
+    if(produto)await x.query("SELECT start_buyer_account($1)",[id]);
+    const offerCode=produto?"":String(f.get("offer_code")||"").trim().toLowerCase();
     if(offerCode){const msg=(await x.query("SELECT claim_offer($1,$2) m",[id,offerCode])).rows[0].m;if(msg)bounce("/",msg)}
     await issue(x,id);
     await x.query("COMMIT");
-    redirect("/onboarding");
+    redirect(produto?back:"/onboarding");
   }catch(e){
     try{await x.query("ROLLBACK")}catch{}
-    if((e as any).code==="23505")bounce("/","Este e-mail já está cadastrado.");
+    if((e as any).code==="23505")bounce(back,"Este e-mail já está cadastrado. Entre com a sua senha.");
     throw e;
   }finally{x.release()}
 }
-export async function login(f:FormData){const email=String(f.get("email")||"").trim().toLowerCase(),p=String(f.get("password")||""),h=await headers(),ip=(h.get("x-real-ip")||(h.get("x-forwarded-for")||"").split(",")[0]||"").trim(),keys=loginKeys(email,ip);if(loginBlocked(keys))redirect("/?error=wait");const c=await getPool().connect();try{const q=await c.query("SELECT id,password_hash FROM lookup_login($1)",[email]);if(!q.rowCount||!(await checkHash(p,q.rows[0].password_hash))){loginFailed(keys);redirect("/?error=credentials")}loginOk(keys);const status=(await c.query("SELECT check_account_access($1) s",[q.rows[0].id])).rows[0].s;if(status==="BLOCKED"||status==="CANCELED")redirect("/?error=blocked");await issue(c,q.rows[0].id);await c.query("SELECT record_login($1)",[q.rows[0].id]);const onboarded=(await c.query("SELECT onboarding_completed FROM profiles WHERE user_id=$1",[q.rows[0].id])).rows[0]?.onboarding_completed;redirect(onboarded?"/home":"/onboarding")}finally{c.release()}}
+export async function login(f:FormData){const email=String(f.get("email")||"").trim().toLowerCase(),p=String(f.get("password")||""),h=await headers(),ip=(h.get("x-real-ip")||(h.get("x-forwarded-for")||"").split(",")[0]||"").trim(),keys=loginKeys(email,ip),destino=["/comprar/colorimetria","/comprar/consultoria"].find(d=>d===String(f.get("destino")||""));const falha=(code:string,msg:string):never=>redirect(destino?`${destino}?error=${encodeURIComponent(msg)}`:`/?error=${code}`);if(loginBlocked(keys))falha("wait","Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.");const c=await getPool().connect();try{const q=await c.query("SELECT id,password_hash FROM lookup_login($1)",[email]);if(!q.rowCount||!(await checkHash(p,q.rows[0].password_hash))){loginFailed(keys);falha("credentials","E-mail ou senha inválidos.")}loginOk(keys);const status=(await c.query("SELECT check_account_access($1) s",[q.rows[0].id])).rows[0].s;if(status==="BLOCKED"||status==="CANCELED")falha("blocked","Acesso bloqueado. Fale com o suporte.");await issue(c,q.rows[0].id);await c.query("SELECT record_login($1)",[q.rows[0].id]);const onboarded=(await c.query("SELECT onboarding_completed FROM profiles WHERE user_id=$1",[q.rows[0].id])).rows[0]?.onboarding_completed;redirect(destino||(onboarded?"/home":"/onboarding"))}finally{c.release()}}
 export async function logout(){
   await withProfile(async c => { await c.query("DELETE FROM auth_sessions WHERE token_hash=current_setting('app.session_hash')"); return true; }, { allowSuspended: true });
   (await cookies()).delete(SESSION_COOKIE); redirect("/");

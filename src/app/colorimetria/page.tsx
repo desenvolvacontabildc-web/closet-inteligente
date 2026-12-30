@@ -220,7 +220,7 @@ export default async function Colorimetria({ searchParams }: { searchParams: Pro
       )).rows;
     }
     return { status, profile, closetItems };
-  });
+  }, { allowSuspended: true });
   if (!data) redirect("/");
   const { status, profile, closetItems } = data;
   const answers = profile?.answers || {};

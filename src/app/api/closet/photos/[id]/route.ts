@@ -28,7 +28,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       key: (useStandard ? r.standard_object_key : r.object_key) as string,
       contentType: (useStandard ? (r.standard_content_type || "image/png") : r.content_type) as string,
     };
-  });
+  }, { allowSuspended: true }); // fotos da própria usuária: o dossiê comprado continua visível depois do brinde
   if (!meta) return new NextResponse("Não encontrado", { status: 404 });
   return imageResponse(req, meta.key, meta.contentType, async () => readStream(await storage.getObject(process.env.S3_BUCKET || "closet-private", meta.key)), w);
 }

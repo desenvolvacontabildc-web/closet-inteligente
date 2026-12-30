@@ -186,6 +186,10 @@ export async function adminExtraPrices(){
   });
   return result||[];
 }
+export async function adminClosetDays(){
+  const result=await withProfile(async(c)=>({COLORIMETRIA:Number((await c.query("SELECT extra_closet_days('COLORIMETRIA') n")).rows[0].n),CONSULTORIA:Number((await c.query("SELECT extra_closet_days('CONSULTORIA') n")).rows[0].n)}));
+  return result||{COLORIMETRIA:0,CONSULTORIA:0};
+}
 export async function setExtraPrice(f:FormData){
   const product=String(f.get("product")||"");
   const promoRaw=String(f.get("promo_price")||"").trim();
@@ -194,6 +198,7 @@ export async function setExtraPrice(f:FormData){
   try{
     await withProfile(async(c,userId)=>{
       await c.query("SELECT admin_set_extra_price($1,$2,$3,$4,$5)",[userId,product,Math.round(reais(f.get("price"))*100),promoCents,months]);
+      if(f.get("closet_days")!==null)await c.query("SELECT admin_set_closet_days($1,$2,$3)",[userId,product,Math.max(0,Math.min(730,Math.floor(Number(f.get("closet_days")||0))))]);
       return true;
     });
   }catch(e){console.error("setExtraPrice falhou:",e);bounce("/admin/precos","Não foi possível salvar o preço do extra.")}

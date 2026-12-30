@@ -32,6 +32,7 @@ export default function HomeShortcuts(p: Props) {
   const kid = p.kind === "INFANTIL";
   const fem = p.kind === "FEMININO";
   const more = [
+    ...(kid ? [] : [{ href: "/consultoria", icon: "✨", label: "Consultoria de imagem", hint: "Revisada por uma profissional" }]),
     { href: "/bazar", icon: "🏷️", label: p.quick.bazar, hint: p.bazarNovo ? "Tem novidade no Bazar" : "Compre, venda e alugue peças", novo: p.bazarNovo },
     { href: "/looks/comprar", icon: "🛍️", label: p.quick.wish, hint: "O que combina com o que já tem" },
     { href: "/looks/coringas", icon: "🎯", label: "Compras coringa", hint: p.joker },
@@ -52,7 +53,7 @@ export default function HomeShortcuts(p: Props) {
     <details className="more-menu">
       <summary>
         <span className="more-icon" aria-hidden="true">☰</span>
-        <span><strong>Mais funções</strong><small>Bazar, compras, cápsula{fem ? "" : " e tendências"}</small></span>
+        <span><strong>Mais funções</strong><small>Consultoria, Bazar, compras, cápsula{fem ? "" : " e tendências"}</small></span>
         {p.bazarNovo && <em className="ux-novo">Novidade</em>}
         <span className="more-chevron" aria-hidden="true">›</span>
       </summary>

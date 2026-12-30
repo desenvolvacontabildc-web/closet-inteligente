@@ -56,6 +56,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
         <p className="look-meta">Ao pedir ajuda, informe o e-mail do seu cadastro: a administradora gera uma senha temporária para você entrar e trocar depois.</p>
       </form>
     </div>
+    <p className="ent-avulso">Só quer o direcionamento? Veja a <a href="/comprar/colorimetria">Colorimetria</a> ou a <a href="/comprar/consultoria">Consultoria de imagem</a>, com o closet de brinde.</p>
     <footer className="landing-foot"><span>© Closet Inteligente</span><a href="/termos">Termos de Uso</a><a href="/privacidade">Privacidade</a><a href={SUPPORT_URL} target="_blank" rel="noreferrer">Suporte</a></footer>
   </main>;
 }

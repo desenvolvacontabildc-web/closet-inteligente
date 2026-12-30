@@ -123,6 +123,15 @@ export async function sendTestToUser(userId: string): Promise<number> {
   return targets.length;
 }
 
+/** Aviso no celular para uma usuária (ex.: a consultoria ficou pronta). Nunca derruba quem chamou. */
+export async function notifyUser(userId: string, r: { title: string; body: string; url: string }): Promise<void> {
+  try {
+    if (!configure()) return;
+    const targets = ((await getPool().query("SELECT * FROM push_targets()")).rows as Target[]).filter((t) => t.user_id === userId);
+    await Promise.all(targets.map((t) => sendOne(t, r)));
+  } catch (e) { console.error("notifyUser falhou:", e); }
+}
+
 let started = false;
 export function startReminderLoop(): void {
   if (started || process.env.NODE_ENV !== "production" || !pushConfigured()) return;

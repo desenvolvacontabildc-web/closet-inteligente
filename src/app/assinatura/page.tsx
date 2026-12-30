@@ -5,6 +5,7 @@ import { mySubscription, PLAN_LABEL, type Plan } from "@/server/limits";
 import { startPixCheckout, startCardCheckout, startOfferPix, cancelSubscription } from "@/server/billing-actions";
 import { startFamilyPix, switchCloset } from "@/server/family-actions";
 import { CLOSET_TYPES } from "@/server/closet-type";
+import { myConsultoria } from "@/server/extras";
 import ConfirmButton from "@/components/confirm-button";
 import { logout } from "@/server/auth-actions";
 import { reconcilePendingPix } from "@/server/billing-sync";
@@ -35,10 +36,12 @@ export default async function Assinatura({ searchParams }: { searchParams: Promi
     const usedCardPromo = (await c.query("SELECT 1 FROM payment_charges WHERE kind='CARD_PREAPPROVAL' AND status='approved' LIMIT 1")).rowCount! > 0;
     const offer = (await c.query("SELECT * FROM my_offer($1)", [userId])).rows[0] || null;
     const family = (await c.query("SELECT * FROM my_family($1)", [userId])).rows as any[];
-    return { sub, plans, pending, usedCardPromo, offer, family, me: userId };
+    const consultoria = !!(await myConsultoria(c, userId));
+    const col = (await c.query("SELECT status FROM my_module_status($1,'COLORIMETRIA')", [userId])).rows[0]?.status;
+    return { sub, plans, pending, usedCardPromo, offer, family, me: userId, consultoria, colorimetria: !!col && col !== "NAO_ADQUIRIDA" };
   }, { allowSuspended: true });
   if (!data) redirect("/");
-  const { sub, plans, pending, usedCardPromo, offer, family, me } = data;
+  const { sub, plans, pending, usedCardPromo, offer, family, me, consultoria, colorimetria } = data;
 
   const showPixQr = pending?.kind === "PIX" && pending.status === "pending" && (!pending.pix_expires_at || new Date(pending.pix_expires_at) > new Date());
   const showCardPending = charge === "card" && pending?.kind === "CARD_PREAPPROVAL" && pending.status === "pending";
@@ -71,6 +74,14 @@ export default async function Assinatura({ searchParams }: { searchParams: Promi
     {sub.status === "ACTIVE" && sub.payment_method === "PIX" && dueDays !== null && dueDays <= 5 && dueDays >= 0 && <div className="card alert-card" role="status">
       <h2>Seu Pix vence {dueDays === 0 ? "hoje" : `em ${dueDays} dia${dueDays === 1 ? "" : "s"}`}</h2>
       <p>Pague de novo abaixo para renovar por mais 30 dias. Se preferir não se preocupar mais com o vencimento, troque para o cartão recorrente (cobrança automática).</p>
+    </div>}
+
+    {locked && <div className="card">
+      {consultoria || colorimetria ? <>
+        <h2>O que você comprou continua seu</h2>
+        <p>Mesmo sem plano, você acessa o resultado. Para usar o closet (looks, peças novas), escolha um plano abaixo.</p>
+        <div className="action-row">{consultoria && <a href="/consultoria">Minha consultoria</a>}{colorimetria && <a href="/colorimetria">Minha Colorimetria</a>}</div>
+      </> : <p>Quer só o direcionamento? Veja a <a href="/comprar/consultoria">Consultoria de imagem</a> ou a <a href="/comprar/colorimetria">Colorimetria pessoal</a>, com o closet de brinde.</p>}
     </div>}
 
     <div className="card">

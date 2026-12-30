@@ -3,7 +3,7 @@ import Link from "next/link";
 import { withProfile } from "@/server/profile-session";
 import { startExtraPix, startCuideseCard, startCreditsPix } from "@/server/extras-actions";
 import { reconcileExtraPix } from "@/server/billing-sync";
-import { cuideseAccess, extraPricing, brl, EXTRA_NAME, type Extra } from "@/server/extras";
+import { cuideseAccess, extraPricing, consultoriaPrice, myConsultoria, brl, EXTRA_NAME, type Extra } from "@/server/extras";
 import SubmitButton from "@/components/submit-button";
 
 const day = (d: Date | string | null) => (d ? new Date(d).toLocaleDateString("pt-BR") : "");
@@ -36,10 +36,12 @@ export default async function Extras({ searchParams }: { searchParams: Promise<{
     const colStatus = (await c.query("SELECT status, origin FROM my_module_status($1,'COLORIMETRIA')", [userId])).rows[0] || null;
     const priceCu = await extraPricing(c, "CUIDESE"), priceCol = await extraPricing(c, "COLORIMETRIA");
     const promoUsed = !!(await c.query("SELECT extra_card_promo_used($1,'CUIDESE') u", [userId])).rows[0]?.u;
-    return { pendCu, pendCol, pendCr, packs, credits, cu, colStatus, priceCu, priceCol, promoUsed };
+    const consultoria = !!(await myConsultoria(c, userId));
+    const priceCons = await consultoriaPrice(c, userId);
+    return { pendCu, pendCol, pendCr, packs, credits, cu, colStatus, priceCu, priceCol, promoUsed, consultoria, priceCons };
   });
   if (!data) redirect("/");
-  const { pendCu, pendCol, pendCr, packs, credits, cu, colStatus, priceCu, priceCol, promoUsed } = data;
+  const { pendCu, pendCol, pendCr, packs, credits, cu, colStatus, priceCu, priceCol, promoUsed, consultoria, priceCons } = data;
 
   const hasCol = !!colStatus && colStatus.status !== "NAO_ADQUIRIDA";
   const promo = priceCu.promo_price_cents != null && priceCu.promo_months > 0 && !promoUsed;
@@ -96,6 +98,15 @@ export default async function Extras({ searchParams }: { searchParams: Promise<{
         </form>
       </>}
     </section>
+
+    {priceCons.price_cents > 0 && <section id="consultoria" className="card">
+      <h2>Consultoria de imagem</h2>
+      <p>Estilo, proporções, cabelo, looks com as suas peças e plano de compras, revisados por uma profissional. Inclui a Colorimetria.</p>
+      {consultoria ? <p><Link href="/consultoria">Abrir a minha consultoria</Link></p> : <>
+        <p className="look-meta"><strong>{brl(priceCons.price_cents)}</strong> uma única vez, via Pix.{priceCons.discount_cents > 0 && ` Já com o desconto de ${brl(priceCons.discount_cents)} da sua Colorimetria.`}</p>
+        <p><Link href="/comprar/consultoria">Ver o que vem na consultoria</Link></p>
+      </>}
+    </section>}
 
     <section id="creditos" className="card">
       <h2>Créditos de imagem</h2>

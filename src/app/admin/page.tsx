@@ -66,6 +66,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
             <p className="look-meta">{n.body}</p>
             {n.kind === "PARTNER" ? <Link href="/admin/parceiras" className="link">Abrir parcerias →</Link>
               : n.kind === "BAZAR" ? <Link href="/admin/bazar" className="link">Abrir o Bazar →</Link>
+              : n.kind === "CONSULTORIA" ? <Link href="/admin/consultorias" className="link">Abrir consultorias →</Link>
               : n.user_id && <Link href={`/admin/usuarias/${n.user_id}`} className="link">Abrir ficha da usuária →</Link>}
           </div>
         );

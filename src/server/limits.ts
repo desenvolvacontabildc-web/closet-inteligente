@@ -7,7 +7,11 @@ export const TRIAL_DAYS = 7;
 export const TRIAL_PLAN = "ARRUMADA" as const;
 /** Primeiro dia do teste (a data de fim menos 7 dias), para contar o uso só do período de teste. */
 function trialStart(trialEnds: Date | string | null): string {
-  return trialEnds ? new Date(new Date(trialEnds).getTime() - TRIAL_DAYS * 86400000).toISOString().slice(0, 10) : "1970-01-01";
+  if (!trialEnds) return "1970-01-01";
+  // Closet de brinde (compra de Colorimetria ou Consultoria) pode durar meses: aí a cota vale por mês.
+  const start = new Date(new Date(trialEnds).getTime() - TRIAL_DAYS * 86400000).toISOString().slice(0, 10);
+  const month = `${new Date().toISOString().slice(0, 7)}-01`;
+  return start < month ? start : month;
 }
 
 // Planos pagos (nomes voltados à moda). Preço e limites de IA/imagem vivem em plan_config

@@ -2,8 +2,8 @@ import "server-only";
 import type { PoolClient } from "pg";
 import { mySubscription, type Plan } from "./limits";
 
-export type Extra = "COLORIMETRIA" | "CUIDESE";
-export const EXTRA_NAME: Record<Extra | "CREDITOS", string> = { COLORIMETRIA: "Colorimetria pessoal", CUIDESE: "Cuide-se (Skincare e Cronograma Capilar)", CREDITOS: "Créditos de imagem" };
+export type Extra = "COLORIMETRIA" | "CUIDESE" | "CONSULTORIA";
+export const EXTRA_NAME: Record<Extra | "CREDITOS", string> = { COLORIMETRIA: "Colorimetria pessoal", CONSULTORIA: "Consultoria de imagem", CUIDESE: "Cuide-se (Skincare e Cronograma Capilar)", CREDITOS: "Créditos de imagem" };
 
 export type CuideseAccess = {
   access: boolean;
@@ -34,6 +34,23 @@ export async function hasCuidese(c: PoolClient, userId: string): Promise<boolean
 export async function extraPricing(c: PoolClient, product: Extra): Promise<{ price_cents: number; promo_price_cents: number | null; promo_months: number }> {
   const r = (await c.query("SELECT price_cents, promo_price_cents, promo_months FROM extra_price_info($1)", [product])).rows[0];
   return r || { price_cents: 0, promo_price_cents: null, promo_months: 0 };
+}
+
+/** Dias de closet de brinde que acompanham a compra (editável na Gestão → Preços). */
+export async function closetDays(c: PoolClient, product: Extra): Promise<number> {
+  return Number((await c.query("SELECT extra_closet_days($1) n", [product])).rows[0]?.n || 0);
+}
+
+export async function myConsultoria(c: PoolClient, userId: string): Promise<any | null> {
+  return (await c.query("SELECT * FROM my_consultoria($1)", [userId])).rows[0] || null;
+}
+
+/** Preço da consultoria para esta usuária: quem já pagou a Colorimetria abate o que pagou (ela está incluída). */
+export async function consultoriaPrice(c: PoolClient, userId: string): Promise<{ price_cents: number; discount_cents: number }> {
+  const full = (await extraPricing(c, "CONSULTORIA")).price_cents;
+  const col = (await c.query("SELECT status, amount_cents FROM extra_my_pending_charge($1,'COLORIMETRIA')", [userId])).rows[0];
+  const discount = col?.status === "approved" ? Math.min(Number(col.amount_cents), Math.max(0, full - 100)) : 0;
+  return { price_cents: full - discount, discount_cents: discount };
 }
 
 export const brl = (cents: number): string => `R$ ${(cents / 100).toFixed(2).replace(".", ",")}`;

@@ -2,7 +2,7 @@ import { SUPPORT_URL, SUPPORT_PHONE } from "@/components/support";
 export default function Privacidade(){return <main className="shell narrow">
 <a href="/">← Voltar</a>
 <h1>Política de Privacidade</h1>
-<p><em>Versão de teste fechado — última atualização: 09/11/2026. Em conformidade com a Lei Geral de Proteção de Dados (LGPD).</em></p>
+<p><em>Versão de teste fechado — última atualização: 30/12/2026. Em conformidade com a Lei Geral de Proteção de Dados (LGPD).</em></p>
 
 <h2>1. Quem é responsável pelos seus dados</h2>
 <p>O Closet Inteligente é operado por Ilka Mariano, que atua como controladora dos dados pessoais tratados neste aplicativo, em fase de teste fechado.</p>
@@ -13,6 +13,7 @@ export default function Privacidade(){return <main className="shell narrow">
 <li>Nome e e-mail, para criar e identificar sua conta; a senha é guardada apenas como hash criptográfico, nunca em texto legível;</li>
 <li>Respostas dos questionários que você preencher (estilo, Colorimetria, Skincare e Cronograma Capilar) e sua cidade, usada para o clima do dia;</li>
 <li>Fotos que você enviar voluntariamente: das suas peças, de perfil, de looks para análise e, se você quiser, uma foto de corpo ou de rosto para gerar imagens parecidas com você e para a Colorimetria;</li>
+<li>Na Consultoria de imagem, se você contratar: respostas sobre rotina, objetivos, estilo, medidas do corpo, cabelo, guarda-roupa e orçamento, além das fotos de rosto e de corpo que você enviar para essa finalidade;</li>
 <li>Dados de uso do aplicativo (looks gerados, etapas marcadas, limites usados) e dados da assinatura (plano, status, datas e valores);</li>
 <li>Pagamentos: Pix e cartão são processados pelo Mercado Pago. Os dados do seu cartão não passam pelos nossos servidores; guardamos apenas o status e os identificadores do pagamento.</li>
 </ul>
@@ -32,6 +33,8 @@ export default function Privacidade(){return <main className="shell narrow">
 
 <h2>5. Onde seus dados ficam armazenados</h2>
 <p>Em servidor virtual contratado por nós, com fotos guardadas em armazenamento privado, sem acesso público, acessíveis apenas mediante login. Mantemos cópias de segurança diárias do banco de dados, guardadas por 14 dias, e uma cópia espelhada das fotos.</p>
+
+<p>Na Consultoria de imagem, a profissional responsável vê as suas respostas, as fotos enviadas e as peças do seu closet, com a sua autorização dada no envio. A inteligência artificial (OpenAI) ajuda a preparar o rascunho, que a profissional revisa. As fotos da consultoria são apagadas quando o resultado é entregue; o dossiê fica disponível na sua conta.</p>
 
 <p>Para dar suporte, a administradora do Closet pode abrir, somente para leitura, as peças, os looks e as imagens geradas na sua conta (por exemplo, para ajudar com uma dúvida ou resolver um problema). Esses acessos ficam registrados. Fotos de perfil e de corpo e as respostas da Colorimetria não são exibidas nesse modo.</p>
 

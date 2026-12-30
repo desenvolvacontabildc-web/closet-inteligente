@@ -57,6 +57,7 @@ export default async function Perfil({searchParams}:{searchParams:Promise<{error
 
     <Grupo titulo="Meu estilo">
       {closetType !== "INFANTIL" && <Vai href="/colorimetria" icon="🎨" title="Minhas cores" sub="Colorimetria pessoal" />}
+      {closetType !== "INFANTIL" && <Vai href="/consultoria" icon="✨" title="Consultoria de imagem" sub="Revisada por uma profissional" />}
       <Abre id="avatar" icon="🧍" title="Meu avatar e imagens" sub="Estilo das imagens de look">
         <h3>Meu avatar de estilo</h3>
         <p className="look-meta">Um avatar ilustrado com as proporções do seu corpo, usado como referência nas imagens de look geradas. É diferente da sua foto de perfil e nunca a substitui.</p>
