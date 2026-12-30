@@ -15,7 +15,7 @@ import { STEP_TYPES } from "@/server/hair-options";
 import AnnouncementsBanner from "@/components/announcements-banner";
 import ClosetSwitcher from "@/components/closet-switcher";
 import PushToggle from "@/components/push-toggle";
-import HomeShortcuts from "@/components/home-shortcuts";
+import HomeShortcuts, { AcoesRapidas } from "@/components/home-shortcuts";
 import { uiCopy } from "@/components/closet-ui";
 import { dayStr } from "@/server/skin-options";
 import { closetKindC } from "@/server/closet-type";
@@ -80,8 +80,8 @@ export default async function Home({searchParams}:{searchParams:Promise<{error?:
  const poucasPecas=activeItems.length<5;
  const dayPieceDays=dayPiece?.last_used_at?Math.floor((Date.now()-new Date(dayPiece.last_used_at).getTime())/86400000):null;
  const trialDaysLeft=sub?.status==="TRIAL"&&sub.trial_ends_at?Math.max(0,Math.ceil((new Date(sub.trial_ends_at).getTime()-Date.now())/86400000)):null;
+ const dica=!weather?"":weather.chovendo?"chance de chuva":weather.temp>=26?"dia de tecido leve":weather.temp<=18?"vale uma terceira peça":"";
  return <main className="shell">
-   <span className="eyebrow">CLOSET INTELIGENTE</span>
    {error&&<p role="alert" className="trial-banner">{error}</p>}
    <ClosetSwitcher/>
    <PushToggle variant="banner"/>
@@ -91,16 +91,16 @@ export default async function Home({searchParams}:{searchParams:Promise<{error?:
    ))}
    {trialDaysLeft!==null&&<div className="trial-banner"><p>{trialDaysLeft>0?`Faltam ${trialDaysLeft} dia${trialDaysLeft===1?"":"s"} do seu teste gratuito.`:"Seu teste gratuito termina hoje."} <Link href="/assinatura">Escolha um plano</Link> para manter o acesso ao seu Closet.</p></div>}
    <section className="welcome home-head">
-     <div className="avatar-row">
-       {avatar_object_key
-         ? <img className="avatar" src="/api/perfil/foto" alt={display_name}/>
-         : <span className="avatar avatar-placeholder">✦</span>}
+     <div className="ux-topo">
        <div>
          <h1>Olá, {firstName}.</h1>
          {weather
-           ? <p className="look-meta">{weather.city}: {weather.temp}°C{weather.chovendo?", chance de chuva":""}</p>
-           : <p className="look-meta"><Link href="/perfil">Cadastre sua cidade</Link> para ver o clima do dia.</p>}
+           ? <p className="look-meta">{weather.city}: {weather.temp}°C{dica?` · ${dica}`:""}</p>
+           : <p className="look-meta"><Link href="/perfil#dados">Cadastre sua cidade</Link> para ver o clima do dia.</p>}
        </div>
+       <Link href="/perfil" className="ux-av" aria-label="Meu perfil">
+         {avatar_object_key?<img src="/api/perfil/foto" alt=""/>:<span>{(firstName||"✦").charAt(0)}</span>}
+       </Link>
      </div>
      {poucasPecas&&<div className="card start-card">
        <span className="eyebrow">COMECE POR AQUI</span>
@@ -148,9 +148,11 @@ export default async function Home({searchParams}:{searchParams:Promise<{error?:
          <span className="eyebrow">{ui.dayLook}</span>
          <strong>{dayLook.name||(dayLook.status==="APPROVED"?"Um look que você já aprovou":"Uma opção pronta pra hoje")}</strong>
          <p className="look-meta">{(dayLook.pieces||[]).join(" + ")}</p>
-         <div className="action-row">
-           <Link href="/looks">Ver look</Link>
+         <div className="ux-duo">
+           <Link href="/looks" className="cheio">Ver o look</Link>
            <Link href={`/home?skip=${dayLook.id}`}>Outra sugestão</Link>
+         </div>
+         <div className="action-row">
            {!dayLook.has_illustration&&!dayLook.has_photo&&<form action={generateLookIllustration}>
              <input type="hidden" name="look_id" value={dayLook.id}/><input type="hidden" name="return_path" value="/home"/>
              <SubmitButton pendingText="Gerando... (pode levar até 2 minutos)">Ver em imagem</SubmitButton>
@@ -189,12 +191,7 @@ export default async function Home({searchParams}:{searchParams:Promise<{error?:
            <SubmitButton pendingText="Pensando... (pode levar até 20s)">Gerar 2 opções de look para hoje</SubmitButton>
          </form>
        </details>}
-     <HomeShortcuts kind={kind} quick={ui.quick}
-       joker={joker?`${(joker.pieces||[]).length} sugestões para este mês`:"A compra que rende mais looks"}
-       vitrine={vitrine.length>0?`${vitrine.length} peça${vitrine.length===1?"":"s"} com desconto exclusivo`:finds.length>0?`${finds.length} achadinho${finds.length===1?"":"s"} para você`:"Lojas parceiras e achadinhos"}
-       tendencia={trend?trend.title:"O que está em alta"}
-       bazarNovo={bazar.novas>0}
-       pedirOpiniao={!feedbackDone}/>
+     <AcoesRapidas quick={ui.quick}/>
      {((hair&&hair.state!=="ONTRACK")||(skin&&(skin.steps||skin.review))||showReview)&&<div className="reminders">
        <h2>Lembretes</h2>
        {skin?.steps&&<Link href="/cuidese/skincare" className="reminder">
@@ -234,6 +231,12 @@ export default async function Home({searchParams}:{searchParams:Promise<{error?:
          <Link href="/closet/revisao" className="reminder-go">Revisar</Link>
        </div>}
      </div>}
+     <HomeShortcuts kind={kind} quick={ui.quick}
+       joker={joker?`${(joker.pieces||[]).length} sugestões para este mês`:"A compra que rende mais looks"}
+       vitrine={vitrine.length>0?`${vitrine.length} peça${vitrine.length===1?"":"s"} com desconto exclusivo`:finds.length>0?`${finds.length} achadinho${finds.length===1?"":"s"} para você`:"Lojas parceiras e achadinhos"}
+       tendencia={trend?trend.title:"O que está em alta"}
+       bazarNovo={bazar.novas>0}
+       pedirOpiniao={!feedbackDone}/>
      <div className="home-stats">
        <Link href="/closet" className="home-stat"><strong>{stats.pecas}</strong><small>peça{stats.pecas===1?"":"s"}</small></Link>
        <Link href="/looks" className="home-stat"><strong>{stats.looks}</strong><small>look{stats.looks===1?"":"s"} pronto{stats.looks===1?"":"s"}</small></Link>

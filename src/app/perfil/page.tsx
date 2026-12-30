@@ -11,6 +11,8 @@ import { saveClosetType } from "@/server/closet-type-actions";
 import { addCloset, switchCloset } from "@/server/family-actions";
 import PushToggle from "@/components/push-toggle";
 import SubmitButton from "@/components/submit-button";
+import { Grupo, Abre, Vai } from "@/components/linhas";
+import AbrirPorHash from "@/components/abrir-por-hash";
 
 const STYLE_LABEL: Record<string, string> = { REALISTA: "Fotografia realista", AVATAR: "Meu avatar", ILUSTRACAO: "Ilustração" };
 
@@ -32,63 +34,54 @@ export default async function Perfil({searchParams}:{searchParams:Promise<{error
       family: (await c.query("SELECT * FROM my_family($1)", [userId])).rows as any[], me: userId,
       prices: Object.fromEntries(await Promise.all(["ARRUMADA", "FASHION", "SUPER_STAR"].map(async (pl) => [pl, Number((await c.query("SELECT base_price_cents FROM get_plan_pricing($1)", [pl])).rows[0]?.base_price_cents || 0)]))) as Record<string, number>, bonusCredits: p?.bonus_image_credits || 0, referralCode: u.referral_code, indicacoes, pagantes,
       email: u.email, isAdmin: u.is_admin, sub,
+      unread: u.is_admin ? Number((await c.query("SELECT admin_unread_notifications($1) n", [userId])).rows[0]?.n || 0) : 0,
     };
   });
   if (!data) redirect("/");
-  const { hasStore, storeName, displayName, hasAvatar, hasStyleAvatar, defaultVisualStyle, city, whatsapp, closetType, closetAge, family, me, prices, bonusCredits, referralCode, indicacoes, pagantes, email, isAdmin, sub } = data;
+  const { hasStore, storeName, displayName, hasAvatar, hasStyleAvatar, defaultVisualStyle, city, whatsapp, closetType, closetAge, family, me, prices, bonusCredits, referralCode, indicacoes, pagantes, email, isAdmin, sub, unread } = data;
   const referralLink = `${process.env.APP_URL || ""}/?ref=${referralCode}`;
 
+  const nome = (displayName || "Você").toLowerCase().replace(/(^|\s)\S/g, (m: string) => m.toUpperCase());
+  const plano = sub.status === "TRIAL" ? "Teste gratuito" : `Plano ${PLAN_LABEL[sub.plan]}`;
   return <main className="shell narrow">
-    <span className="eyebrow">PERFIL</span>
+    <AbrirPorHash />
     {error && <p role="alert" className="trial-banner">{error}</p>}
-    <div className="avatar-row">
-      {hasAvatar
-        ? <img className="avatar" src="/api/perfil/foto" alt={displayName || "Foto de perfil"}/>
-        : <span className="avatar avatar-placeholder">✦</span>}
+    <div className="ux-topo">
       <div>
-        <h1>{(displayName || "Você").toLowerCase().replace(/(^|\s)\S/g, (m: string) => m.toUpperCase())}</h1>
-        <p>{email}</p>
+        <h1>{nome}</h1>
+        <p className="look-meta">{email}</p>
+        <Link href="/assinatura" className="ux-plano">{plano} · toque para gerenciar</Link>
       </div>
+      <span className="ux-av">{hasAvatar ? <img src="/api/perfil/foto" alt="" /> : <span>{nome.charAt(0)}</span>}</span>
     </div>
-    <details className="more">
-      <summary>{hasAvatar ? "Trocar foto de perfil" : "Adicionar foto de perfil"}</summary>
-      <form action={uploadAvatar} encType="multipart/form-data" className="stack">
-        <input type="hidden" name="redirect_to" value="/perfil"/>
-        <input type="file" name="avatar" accept="image/*" required/>
-        <SubmitButton pendingText="Enviando...">Salvar foto</SubmitButton>
-      </form>
-    </details>
 
-    <div className="card">
-      <h2>Meu avatar de estilo</h2>
-      <p className="look-meta">Um avatar ilustrado com as proporções do seu corpo, usado como referência nas imagens de look geradas. É diferente da sua foto de perfil (acima) e nunca a substitui.</p>
-      {hasStyleAvatar
-        ? <img className="avatar" style={{width:120,height:120}} src="/api/perfil/avatar-ilustracao" alt="Seu avatar de estilo"/>
-        : <p className="look-meta">Você ainda não criou um avatar.</p>}
-      <form action={setBodyAvatarReference} encType="multipart/form-data" className="form">
+    <Grupo titulo="Meu estilo">
+      {closetType !== "INFANTIL" && <Vai href="/colorimetria" icon="🎨" title="Minhas cores" sub="Colorimetria pessoal" />}
+      <Abre id="avatar" icon="🧍" title="Meu avatar e imagens" sub="Estilo das imagens de look">
+        <h3>Meu avatar de estilo</h3>
+        <p className="look-meta">Um avatar ilustrado com as proporções do seu corpo, usado como referência nas imagens de look geradas. É diferente da sua foto de perfil e nunca a substitui.</p>
+        {hasStyleAvatar
+          ? <img className="avatar" style={{ width: 120, height: 120 }} src="/api/perfil/avatar-ilustracao" alt="Seu avatar de estilo" />
+          : <p className="look-meta">Você ainda não criou um avatar.</p>}
+        <form action={setBodyAvatarReference} encType="multipart/form-data" className="form">
         <label>Foto de corpo inteiro, de frente (usada só como referência, nunca exibida nem compartilhada)
           <input type="file" name="body_photo" accept="image/*" required/>
         </label>
         <label className="checkbox"><input type="checkbox" name="body_photo_consent"/> Autorizo o uso desta foto só como referência para gerar meu avatar.</label>
         <SubmitButton pendingText="Gerando avatar... (pode levar até 2 minutos)">{hasStyleAvatar ? "Atualizar meu avatar" : "Criar meu avatar"}</SubmitButton>
       </form>
-    </div>
-
-    <div className="card">
-      <h2>Meu estilo padrão de visualização</h2>
-      <p className="look-meta">Como você prefere ver as imagens de look geradas. Pode trocar a qualquer momento na hora de gerar cada imagem.</p>
-      <form action={setDefaultVisualStyle} className="form">
+        <h3>Como ver as imagens</h3>
+        <p className="look-meta">Pode trocar a qualquer momento na hora de gerar cada imagem.</p>
+        <form action={setDefaultVisualStyle} className="form">
         <select name="default_visual_style" defaultValue={defaultVisualStyle}>
           {Object.entries(STYLE_LABEL).map(([value,label])=><option key={value} value={value}>{label}</option>)}
         </select>
         <button>Salvar preferência</button>
       </form>
-    </div>
-
-    <div className="card" id="closets">
-      <h2>Meus closets</h2>
-      <p className="look-meta">Você pode ter mais de um closet na mesma conta, por exemplo o seu e o do seu filho. Cada closet tem as suas peças, os seus looks e o seu próprio plano e pagamento, e você paga todos juntos num único Pix na tela Assinatura.</p>
-      <ul className="family-list">
+      </Abre>
+      <Abre id="closets" icon="👗" title="Meus closets" sub={family.length > 1 ? `${family.length} closets na conta` : "Adicionar ou mudar o tipo"}>
+        <p className="look-meta">Você pode ter mais de um closet na mesma conta, por exemplo o seu e o do seu filho. Cada closet tem as suas peças, os seus looks e o seu próprio plano e pagamento, e você paga todos juntos num único Pix na tela Assinatura.</p>
+        <ul className="family-list">
         {family.map((m: any) => (
           <li key={m.user_id}>
             <span><strong>{m.name || "Closet principal"}</strong><small>{CLOSET_TYPES.find(t => t.value === m.closet_type)?.label || "Closet"}{m.closet_age != null ? ` · ${m.closet_age} anos` : ""} · plano {({ ARRUMADA: "Arrumada", FASHION: "Fashion", SUPER_STAR: "Super Star" } as Record<string, string>)[m.plan] || m.plan}{m.user_id === me ? " · você está aqui" : ""}</small></span>
@@ -96,7 +89,7 @@ export default async function Perfil({searchParams}:{searchParams:Promise<{error
           </li>
         ))}
       </ul>
-      {family.length < 5 && <details className="more">
+        {family.length < 5 && <details className="more">
         <summary>Adicionar outro closet</summary>
         <form action={addCloset} className="form">
           <label>Nome do closet<input name="name" maxLength={40} required placeholder="Ex.: Pedro" /></label>
@@ -115,12 +108,9 @@ export default async function Perfil({searchParams}:{searchParams:Promise<{error
           <SubmitButton pendingText="Criando...">Criar closet</SubmitButton>
         </form>
       </details>}
-    </div>
-
-    <div className="card">
-      <h2>Tipo de closet</h2>
-      <p className="look-meta">Escolha para quem este closet é. As sugestões de looks, mala e compras, e o estilo das imagens, se ajustam a essa escolha. Suas peças continuam as mesmas.</p>
-      <form action={saveClosetType} className="form">
+        <h3>Tipo deste closet</h3>
+        <p className="look-meta">As sugestões de looks, mala e compras, e o estilo das imagens, se ajustam a essa escolha. Suas peças continuam as mesmas.</p>
+        <form action={saveClosetType} className="form">
         {CLOSET_TYPES.map(t => (
           <label className="strategy-card" key={t.value}>
             <input type="radio" name="closet_type" value={t.value} defaultChecked={closetType === t.value} />
@@ -132,80 +122,68 @@ export default async function Perfil({searchParams}:{searchParams:Promise<{error
         <p className="look-meta">No closet infantil não usamos foto de corpo nem avatar, e as imagens são sempre ilustrações. Colorimetria e Cuide-se não se aplicam a crianças.</p>
         <SubmitButton pendingText="Salvando...">Salvar tipo de closet</SubmitButton>
       </form>
-    </div>
+      </Abre>
+    </Grupo>
 
-    <PushToggle />
-
-    <div className="card">
-      <h2>Sua cidade</h2>
-      <p className="look-meta">Usamos pra puxar o clima na hora de sugerir looks (peça mais leve se estiver quente, casaco se estiver frio).</p>
-      <form action={setCity} className="form">
-        <input name="city" placeholder="Ex.: Recife, PE" defaultValue={city}/>
-        <button>Salvar cidade</button>
+    <Grupo titulo="Minha conta">
+      <Abre id="dados" icon="👤" title="Meus dados" sub="Foto, WhatsApp e cidade">
+        <h3>{hasAvatar ? "Trocar foto de perfil" : "Adicionar foto de perfil"}</h3>
+        <form action={uploadAvatar} encType="multipart/form-data" className="form">
+        <input type="hidden" name="redirect_to" value="/perfil"/>
+        <input type="file" name="avatar" accept="image/*" required/>
+        <SubmitButton pendingText="Enviando...">Salvar foto</SubmitButton>
       </form>
-    </div>
-
-    <div className="card">
-      <h2>Sua assinatura</h2>
-      <p>{sub.status === "TRIAL" ? "Teste gratuito" : `Plano ${PLAN_LABEL[sub.plan]}`} · status {sub.status}</p>
-      <p className="look-meta">{bonusCredits>0?`Você tem ${bonusCredits} crédito${bonusCredits===1?"":"s"} bônus de geração de imagem (não expiram, usados depois do limite do plano).`:"Sem créditos bônus no momento -- ganhe cadastrando-se, indicando amigas ou completando marcos de uso."}</p>
-      <Link href="/assinatura"><button>{sub.status==="TRIAL"?"Assinar um plano":"Gerenciar assinatura"}</button></Link>
-    </div>
-    <div className="card">
-      <h2>{hasStore ? `Minha loja: ${storeName}` : "Tem uma loja?"}</h2>
-      {hasStore
-        ? <><p className="look-meta">Gerencie suas peças e contatos, acompanhe o desempenho e use o Provador para ver suas peças vestidas.</p>
-            <Link href="/minha-vitrine"><button>Minha vitrine</button></Link> <Link href="/provador"><button>Provador</button></Link></>
-        : <><p className="look-meta">Divulgue suas peças na vitrine do Closet para todas as clientes, com seu WhatsApp e Instagram, e gere imagens das peças no Provador.</p>
-            <Link href="/parceiras"><button>Quero ser parceira</button></Link></>}
-    </div>
-    <div className="card">
-      <h2>Indique uma amiga</h2>
-      <p className="look-meta">Quando ela virar assinante, você ganha 10 créditos bônus de geração de imagem. <strong>Com 10 amigas assinantes, você ganha a Colorimetria de presente</strong> ({Math.min(pagantes, 10)} de 10). {indicacoes>0?`Já trouxe ${indicacoes} amiga${indicacoes===1?"":"s"} pro Closet.`:""}</p>
-      <p className="look-meta">Seu link: <strong>{referralLink}</strong></p>
-    </div>
-    <nav className="nav-links">
-      <Link href="/mala">Mala de Viagem</Link>
-      <Link href="/capsula">Closet Cápsula</Link>
-      <Link href="/colorimetria">Colorimetria</Link>
-      <Link href="/cuidese">Cuide-se</Link>
-      <Link href="/tendencias">Radar de Tendências</Link>
-      {isAdmin && <Link href="/admin">Gerenciamento do app</Link>}
-    </nav>
-    <form action={saveWhatsapp} className="card form">
-      <h2>Seu WhatsApp</h2>
+        <form action={saveWhatsapp} className="form">
+      <h3>Seu WhatsApp</h3>
       <p className="look-meta">Usamos só para as boas-vindas e para tirar dúvidas com a Aura, nossa assistente. Você pode trocar ou apagar quando quiser.</p>
       <input name="whatsapp" type="tel" inputMode="tel" autoComplete="tel" placeholder="81 98888-7777" defaultValue={whatsapp.replace(/^55/, "")} />
       <SubmitButton pendingText="Salvando...">Salvar WhatsApp</SubmitButton>
     </form>
-    <div className="card"><h2>Precisa de ajuda?</h2><p className="look-meta">Dúvida, problema ou sugestão? Fale com a gente pelo WhatsApp.</p><a className="trip-btn" href={SUPPORT_URL} target="_blank" rel="noreferrer">Falar no WhatsApp {SUPPORT_PHONE}</a></div>
-
-    <div className="card" id="senha">
-      <h2>Alterar minha senha</h2>
-      <details className="more">
-        <summary>Trocar a senha</summary>
+        <h3>Sua cidade</h3>
+        <p className="look-meta">Usamos para puxar o clima na hora de sugerir looks.</p>
+        <form action={setCity} className="form">
+        <input name="city" placeholder="Ex.: Recife, PE" defaultValue={city}/>
+        <button>Salvar cidade</button>
+      </form>
+      </Abre>
+      <Abre id="avisos" icon="🔔" title="Avisos no celular" sub="Rotinas, teste e vencimento">
+        <PushToggle />
+      </Abre>
+      <Abre id="senha" icon="🔒" title="Trocar minha senha">
         <form action={changePassword} className="form">
           <label>Senha atual<input name="current" type="password" autoComplete="current-password" required /></label>
           <label>Nova senha (mínimo 6 caracteres)<input name="next" type="password" minLength={6} autoComplete="new-password" required /></label>
           <label>Repita a nova senha<input name="again" type="password" minLength={6} autoComplete="new-password" required /></label>
           <SubmitButton pendingText="Salvando...">Salvar nova senha</SubmitButton>
         </form>
-      </details>
-    </div>
-
-    <form action={logout}><button className="link">Sair da conta</button></form>
-
-    <div className="card danger-zone" id="excluir">
-      <h2>Excluir minha conta</h2>
-      <p className="look-meta">Apaga de vez a sua conta e {family.length > 1 ? "todos os seus closets" : "o seu closet"}: peças, fotos, looks, respostas dos questionários, assinatura e histórico de pagamentos. <strong>Não dá para desfazer.</strong> Se você paga no cartão, a cobrança é cancelada antes. Cópias de segurança deixam de existir em até 14 dias.</p>
-      <details className="more">
-        <summary>Quero excluir minha conta</summary>
+      </Abre>
+      <Abre id="excluir" perigo icon="🗑️" title="Excluir minha conta" sub="Apaga tudo, sem volta">
+        <p className="look-meta">Apaga de vez a sua conta e {family.length > 1 ? "todos os seus closets" : "o seu closet"}: peças, fotos, looks, respostas dos questionários, assinatura e histórico de pagamentos. <strong>Não dá para desfazer.</strong> Se você paga no cartão, a cobrança é cancelada antes. Cópias de segurança deixam de existir em até 14 dias.</p>
         <form action={deleteAccount} className="form">
           <label>Sua senha<input name="password" type="password" autoComplete="current-password" required /></label>
           <label>Para confirmar, digite EXCLUIR<input name="confirm" autoComplete="off" autoCapitalize="characters" required placeholder="EXCLUIR" /></label>
           <SubmitButton pendingText="Excluindo...">Excluir minha conta para sempre</SubmitButton>
         </form>
-      </details>
-    </div>
+      </Abre>
+    </Grupo>
+
+    <Grupo titulo="Benefícios">
+      <Vai href="/assinatura" icon="💎" title={sub.status === "TRIAL" ? "Assinar um plano" : "Assinatura"} sub={bonusCredits > 0 ? `${bonusCredits} crédito${bonusCredits === 1 ? "" : "s"} bônus de imagem` : plano} />
+      <Abre id="indicar" icon="💌" title="Indicar uma amiga" sub="Ganhe créditos de imagem">
+        <p className="look-meta">Quando ela virar assinante, você ganha 10 créditos bônus de geração de imagem. <strong>Com 10 amigas assinantes, você ganha a Colorimetria de presente</strong> ({Math.min(pagantes, 10)} de 10). {indicacoes > 0 ? `Já trouxe ${indicacoes} amiga${indicacoes === 1 ? "" : "s"} pro Closet.` : ""}</p>
+        <p className="look-meta">Seu link: <strong>{referralLink}</strong></p>
+      </Abre>
+      <Vai href={SUPPORT_URL} externo icon="💬" title="Ajuda no WhatsApp" sub={SUPPORT_PHONE} />
+    </Grupo>
+
+    <Grupo titulo={isAdmin ? "Loja e gestão" : "Loja"}>
+      {hasStore ? <>
+        <Vai href="/minha-vitrine" icon="🏬" title={`Minha loja: ${storeName}`} sub="Peças, contatos e desempenho" />
+        <Vai href="/provador" icon="🪄" title="Provador" sub="Suas peças vestidas" />
+      </> : <Vai href="/parceiras" icon="🏬" title="Tem uma loja?" sub="Quero ser parceira da vitrine" />}
+      {isAdmin && <Vai href="/admin" icon="📊" title="Gerenciamento do app" sub={unread > 0 ? `${unread} aviso${unread === 1 ? "" : "s"} novo${unread === 1 ? "" : "s"}` : "Painel da administradora"} />}
+    </Grupo>
+
+    <form action={logout} className="ux-sair"><button className="link">Sair da conta</button></form>
   </main>;
 }
