@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { withProfile } from "@/server/profile-session";
-import { adminGerarRascunho, adminSalvarConsultoria } from "@/server/consultoria-actions";
-import { CABELOS, ESTILOS, FOTOS, baseDoDossie, etapas, type Corte, type Item } from "@/components/consultoria-data";
+import { adminGerarRascunho, adminResponderAjuste, adminSalvarConsultoria } from "@/server/consultoria-actions";
+import { AJUSTE_TIPOS, CABELOS, DECISOES, ESTILOS, FOTOS, VEREDITOS, baseDoDossie, etapas, type Ajuste, type Corte, type Item, type Triagem } from "@/components/consultoria-data";
 import AutoRefresh from "@/components/auto-refresh";
 import SubmitButton from "@/components/submit-button";
 
@@ -29,22 +29,37 @@ function Cabelo({ grupo, titulo, cortes }: { grupo: "perfil" | "quero"; titulo: 
 export default async function RevisarConsultoria({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
   const { id } = await params;
   const { error } = await searchParams;
-  let data: { row: any; items: any[] } | null = null;
+  let data: { row: any; items: any[]; pos: any } | null = null;
   if (/^[0-9a-f-]{36}$/i.test(id)) {
     try {
       data = await withProfile(async (c, userId) => {
         const row = (await c.query("SELECT * FROM admin_get_consultoria($1,$2)", [userId, id])).rows[0];
-        return row ? { row, items: (await c.query("SELECT * FROM admin_consultoria_items($1,$2)", [userId, id])).rows } : null;
+        return row ? {
+          row,
+          items: (await c.query("SELECT * FROM admin_consultoria_items($1,$2)", [userId, id])).rows,
+          pos: (await c.query("SELECT * FROM admin_consultoria_pos_entrega($1,$2)", [userId, id])).rows[0],
+        } : null;
       });
     } catch { data = null; }
   }
   if (!data) return <main className="shell narrow"><h1>Consultoria não encontrada</h1><Link href="/admin/consultorias">← Voltar</Link></main>;
-  const { row, items } = data;
+  const { row, items, pos } = data;
   const a = row.answers || {};
   const fem = row.closet_type !== "MASCULINO";
   const d: any = row.result || row.draft || null;
   const base = baseDoDossie(a, row.dossier, fem);
   const looks = [...(d?.looks || []), {}, {}].slice(0, 10);
+  const tri = new Map<string, Triagem>((d?.triagem || []).map((t: Triagem) => [t.id, t]));
+  const ordem = { AJUSTAR: 0, DESAPEGAR: 1, MANTER: 2 };
+  const pecasTri = [...items].sort((x, y) => (ordem[tri.get(x.id)?.veredito as keyof typeof ordem] ?? 3) - (ordem[tri.get(y.id)?.veredito as keyof typeof ordem] ?? 3));
+  const conflitos = (d?.looks || []).flatMap((l: any) => (l.pecas || []).filter((p: string) => tri.get(p)?.veredito === "DESAPEGAR").map((p: string) => `${l.titulo}: ${items.find((i) => i.id === p)?.name}`));
+  const ajuste: Ajuste | null = pos?.ajuste || null;
+  const lookPedido = ajuste?.tipo === "look" ? (d?.looks || []).find((l: any) => l.titulo === ajuste.titulo) || d?.looks?.[ajuste.look ?? -1] : null;
+  const escolha = (marcadas: string[]) => <div className="adm-pecas">{items.map((p) => <label key={p.id}>
+    <input type="checkbox" name="aj_pecas" value={p.id} defaultChecked={marcadas.includes(p.id)} />
+    {p.photo_id && <img src={`/api/admin/foto/${p.photo_id}?w=200`} alt="" loading="lazy" />}
+    <span>{p.name}</span>
+  </label>)}</div>;
   const resposta = (c: any) => {
     const v = a[c.nome];
     if (c.tipo === "estilos") return (v || []).map((x: string) => ESTILOS.find((e) => e.id === x)?.nome).join(", ");
@@ -57,6 +72,19 @@ export default async function RevisarConsultoria({ params, searchParams }: { par
     <h1>{row.display_name || row.email}</h1>
     <p className="look-meta">{row.status === "ENTREGUE" ? "Entregue. O que você salvar aqui a cliente já vê." : "A cliente só vê depois que você liberar."}</p>
     {error && <p role="alert" className="trial-banner">{error}</p>}
+
+    {ajuste && <section className={`card${ajuste.respondido_em ? "" : " alert-soft"}`}>
+      <h2>Pedido de ajuste{ajuste.respondido_em ? " (respondido)" : ""}</h2>
+      <p><b>{AJUSTE_TIPOS[ajuste.tipo]}</b>{ajuste.titulo ? ` · ${ajuste.titulo}` : ""} · {new Date(ajuste.pedido_em).toLocaleDateString("pt-BR", { timeZone: "America/Recife" })}</p>
+      <p className="cs-fala">{ajuste.texto}</p>
+      {ajuste.respondido_em ? <p>{ajuste.resposta}</p> : <form action={adminResponderAjuste}>
+        <input type="hidden" name="id" value={id} />
+        {lookPedido && <details open><summary>Peças do look (marque e desmarque para trocar)</summary>{escolha(lookPedido.pecas || [])}</details>}
+        <label>Sua resposta<textarea name="resposta" rows={4} maxLength={1500} required /></label>
+        <SubmitButton pendingText="Enviando...">{lookPedido ? "Responder e atualizar o look" : "Responder"}</SubmitButton>
+        <p className="look-meta">Prazo: 3 dias úteis. Ela recebe um aviso no celular.</p>
+      </form>}
+    </section>}
 
     {row.photo_kinds?.length > 0 && <section className="card"><h2>Fotos</h2>
       <div className="adm-fotos">{FOTOS.filter((f) => row.photo_kinds.includes(f.nome)).map((f) => <a key={f.nome} href={`/api/admin/consultoria/${id}?foto=${f.nome}`} target="_blank">
@@ -114,6 +142,23 @@ export default async function RevisarConsultoria({ params, searchParams }: { par
           </label>)}</div>
         </details>
       </fieldset>)}
+
+      <h3>Triagem do guarda-roupa</h3>
+      <p className="look-meta">Confira cada peça pela foto. {(["AJUSTAR", "DESAPEGAR", "MANTER"] as const).map((v) => `${VEREDITOS[v]}: ${[...tri.values()].filter((t) => t.veredito === v).length}`).join(" · ")}</p>
+      {conflitos.length > 0 && <p className="trial-banner">Há look com peça marcada para desapegar: {conflitos.join("; ")}.</p>}
+      <details><summary>Conferir as {items.length} peças</summary>
+        {pecasTri.map((p) => { const t = tri.get(p.id); return <div key={p.id} className="adm-tri">
+          <div className="adm-tri-topo">
+            {p.photo_id ? <img src={`/api/admin/foto/${p.photo_id}?w=200`} alt={p.name} loading="lazy" /> : <span className="cs-semfoto">✦</span>}
+            <div><b>{p.name}</b>{pos?.decisoes?.[p.id] && <span className="cs-feito">Escolha dela: {DECISOES[pos.decisoes[p.id]]}</span>}</div>
+          </div>
+          <div className="cs-tipos">
+            {Object.entries(VEREDITOS).map(([v, nome]) => <label key={v}><input type="radio" name={`tri_${p.id}`} value={v} defaultChecked={t?.veredito === v} />{nome}</label>)}
+            <label><input type="radio" name={`tri_${p.id}`} value="" defaultChecked={!t} />Fora</label>
+          </div>
+          <textarea name={`trim_${p.id}`} rows={4} maxLength={300} defaultValue={t?.motivo || ""} aria-label={`Motivo: ${p.name}`} placeholder="Motivo, em uma frase" />
+        </div>; })}
+      </details>
 
       <Texto nome="comprar" rotulo="O que vale comprar" dica="Um por linha, no formato Peça: motivo." valor={pares(d?.comprar)} rows={6} />
       <Texto nome="evitar" rotulo="O que evitar" dica="Um por linha." valor={linhas(d?.evitar)} rows={6} />

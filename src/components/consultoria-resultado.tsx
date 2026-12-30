@@ -25,7 +25,7 @@ function Cortes({ cortes }: { cortes: Corte[] }) {
 }
 
 /** O dossiê entregue à cliente. */
-export default function ConsultoriaResultado({ d, pecas, cores }: { d: Dossie; pecas: Peca[]; cores: { name: string; hex: string }[] }) {
+export default function ConsultoriaResultado({ d, pecas, cores, triagem }: { d: Dossie; pecas: Peca[]; cores: { name: string; hex: string }[]; triagem?: React.ReactNode }) {
   const porId = new Map(pecas.map((p) => [p.id, p]));
   return <div className="cs">
     <section className="card cs-capa">
@@ -60,6 +60,7 @@ export default function ConsultoriaResultado({ d, pecas, cores }: { d: Dossie; p
         <p>{l.porque}</p>
       </article>)}
     </section>}
+    {triagem}
     <Itens titulo="O que vale comprar" itens={d.comprar} />
     <Lista titulo="O que evitar, e por quê" itens={d.evitar} />
     <Itens titulo="Seu plano de 4 semanas" itens={d.plano} />

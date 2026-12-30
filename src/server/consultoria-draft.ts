@@ -2,7 +2,7 @@ import "server-only";
 import OpenAI from "openai";
 import { Client } from "minio";
 import { parseAiJson } from "./ai-json";
-import { CABELOS, ESTILOS, baseDoDossie, etapas, normalizar, type Dossie } from "@/components/consultoria-data";
+import { CABELOS, ESTILOS, baseDoDossie, etapas, normalizar, triagens, type Dossie, type Item, type Triagem } from "@/components/consultoria-data";
 
 export const storage = new Client({ endPoint: (process.env.S3_ENDPOINT || "http://storage:9000").replace(/^https?:\/\//, "").split(":")[0], port: 9000, useSSL: false, accessKey: process.env.S3_ACCESS_KEY_ID || "closet-web", secretKey: process.env.S3_SECRET_ACCESS_KEY || "" });
 export const bucket = () => process.env.S3_BUCKET || "closet-private";
@@ -33,10 +33,47 @@ function respostas(a: Record<string, any>, fem: boolean): string {
   }).join("\n")).join("\n");
 }
 
+const modelos = () => [process.env.OPENAI_CONSULTORIA_MODEL || "gpt-4.1", process.env.OPENAI_VISION_MODEL || "gpt-4.1-mini"];
+
+/** Manter, ajustar ou desapegar, peça por peça. Em lotes, para um closet grande não cortar a resposta. */
+async function gerarTriagem(input: DraftInput, fem: boolean, base: Item[]): Promise<Triagem[]> {
+  const ai = new OpenAI();
+  const lotes: DraftInput["items"][] = [];
+  for (let i = 0; i < input.items.length && i < 300; i += 50) lotes.push(input.items.slice(i, i + 50));
+  const feitos = await Promise.all(lotes.map(async (lote) => {
+    const prompt =
+      `Você é consultora de imagem e vai fazer a triagem do guarda-roupa de UMA pessoa. Para CADA peça da lista, escolha MANTER, AJUSTAR ou DESAPEGAR e escreva o motivo em uma frase, em português do Brasil, falando diretamente com ${fem ? "ela (no feminino)" : "ele (no masculino)"}.\n\n` +
+      `REGRAS\n` +
+      `- O motivo se apoia nos dados desta pessoa: objetivo, rotina, cartela de cores, proporções, o que ela usa, não usa ou diz estar parado.\n` +
+      `- Você NÃO viu as peças vestidas. Não afirme que não servem, estão gastas, manchadas ou com caimento ruim, a menos que ela tenha contado.\n` +
+      `- DESAPEGAR só com motivo claro nas respostas ou quando a peça contraria o que ela não usa ou o que quer transmitir. Na dúvida, MANTER ou AJUSTAR.\n` +
+      `- AJUSTAR é uma mudança concreta: barra ou comprimento, combinar de outro jeito, tirar uma cor que não favorece de perto do rosto.\n` +
+      `- Nunca fale em peso, emagrecer, defeito ou "esconder". Não use texto que serviria para qualquer pessoa.\n\n` +
+      `BASE\n${base.map((b) => `- ${b.titulo}. ${b.texto}`).join("\n")}\n\n` +
+      `RESPOSTAS\n${respostas(input.answers, fem)}\n\n` +
+      `COLORIMETRIA\n${input.dossier ? JSON.stringify(input.dossier).slice(0, 2500) : "não feita"}\n\n` +
+      `PEÇAS (id, nome, categoria, cor)\n${JSON.stringify(lote.map((i) => [i.id, i.name, i.category, i.color || ""]))}\n\n` +
+      `Responda SOMENTE um JSON: {"triagem":[{"id":"id da peça","veredito":"MANTER|AJUSTAR|DESAPEGAR","motivo":"..."}]}`;
+    for (const model of modelos()) {
+      try {
+        const out = await ai.responses.create({ model, input: [{ role: "user", content: [{ type: "input_text", text: prompt }] }] });
+        const lidos = triagens((parseAiJson(out.output_text) as any)?.triagem, new Set(lote.map((i) => i.id)));
+        if (lidos.length) return lidos;
+      } catch (e) { console.error("consultoria: triagem falhou:", model, e); }
+    }
+    return [] as Triagem[];
+  }));
+  return feitos.flat();
+}
+
 /** Monta o rascunho do dossiê a partir de TUDO que a cliente informou. A profissional revisa antes da entrega. */
 export async function gerarDossie(input: DraftInput): Promise<Dossie & { nota_interna: string }> {
   const fem = input.closetType !== "MASCULINO";
   const base = baseDoDossie(input.answers, input.dossier, fem);
+  // A triagem vem antes: o que for para desapegar não entra nos looks nem no plano.
+  const triagem = await gerarTriagem(input, fem, base);
+  const sair = new Set(triagem.filter((t) => t.veredito === "DESAPEGAR").map((t) => t.id));
+  const ficam = input.items.filter((i) => !sair.has(i.id));
   const prompt =
     `Você é consultora de imagem e estilo experiente e vai escrever o rascunho de um dossiê individual, que uma profissional revisará. ` +
     `Escreva em português do Brasil, falando diretamente com ${fem ? "a cliente (no feminino)" : "o cliente (no masculino)"}.\n\n` +
@@ -58,7 +95,8 @@ export async function gerarDossie(input: DraftInput): Promise<Dossie & { nota_in
     `BASE (definida pelo método, não alterar)\n${base.map((b) => `- ${b.titulo}. ${b.texto}`).join("\n")}\n\n` +
     `RESPOSTAS\n${respostas(input.answers, fem)}\n\n` +
     `COLORIMETRIA\n${input.dossier ? JSON.stringify(input.dossier).slice(0, 4000) : "não feita"}\n\n` +
-    `PEÇAS DO CLOSET (id, nome, categoria, cor)\n${JSON.stringify(input.items.map((i) => [i.id, i.name, i.category, i.color || ""]))}\n\n` +
+    `PEÇAS DO CLOSET (id, nome, categoria, cor)\n${JSON.stringify(ficam.map((i) => [i.id, i.name, i.category, i.color || ""]))}\n\n` +
+    (sair.size ? `Indicadas para desapegar (não use em looks nem no plano): ${input.items.filter((i) => sair.has(i.id)).map((i) => i.name).join("; ")}.\n\n` : "") +
     `Responda SOMENTE um JSON com: ` +
     `{"frase":"a imagem dela em uma ou duas frases",` +
     `"estilo_titulo":"ex.: Clássico com toque romântico",` +
@@ -85,9 +123,8 @@ export async function gerarDossie(input: DraftInput): Promise<Dossie & { nota_in
     } catch (e) { console.error("consultoria: não leu a foto", kind, e); }
   }
   const ai = new OpenAI();
-  const models = [process.env.OPENAI_CONSULTORIA_MODEL || "gpt-4.1", process.env.OPENAI_VISION_MODEL || "gpt-4.1-mini"];
   let parsed: any = null, last: unknown = null;
-  for (const model of models) {
+  for (const model of modelos()) {
     try {
       const out = await ai.responses.create({ model, input: [{ role: "user", content }] });
       parsed = parseAiJson(out.output_text);
@@ -97,5 +134,6 @@ export async function gerarDossie(input: DraftInput): Promise<Dossie & { nota_in
   if (!parsed) throw last || new Error("A IA não devolveu um dossiê válido.");
   // nota_interna fica só no rascunho: ao salvar ou liberar, normalizar() a descarta.
   if (!fem && parsed.cabelo) parsed.cabelo = { ...parsed.cabelo, quero: [], perfil: [] };
-  return { ...normalizar(parsed, new Set(input.items.map((i) => i.id))), base, nota_interna: String(parsed.nota_interna || "").slice(0, 1500) };
+  const nota = [String(parsed.nota_interna || ""), triagem.length < Math.min(input.items.length, 300) ? `A triagem avaliou ${triagem.length} de ${input.items.length} peças: complete as que faltam ou gere o rascunho de novo.` : ""].filter(Boolean).join(" ");
+  return { ...normalizar({ ...parsed, triagem }, new Set(input.items.map((i) => i.id))), base, nota_interna: nota.slice(0, 1500) };
 }

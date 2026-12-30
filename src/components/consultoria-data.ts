@@ -147,6 +147,17 @@ export type Item = { titulo: string; texto: string };
 export type Look = { ocasiao: string; titulo: string; porque: string; pecas: string[] };
 export type Corte = { id: string; texto: string };
 export type Cabelo = { quero: Corte[]; perfil: Corte[]; finalizacao: string };
+export const VEREDITOS = { MANTER: "Manter", AJUSTAR: "Ajustar", DESAPEGAR: "Desapegar" } as const;
+export type Veredito = keyof typeof VEREDITOS;
+export type Triagem = { id: string; veredito: Veredito; motivo: string };
+/** O que a cliente fez com a peça depois da triagem. */
+export const DECISOES: Record<string, string> = { AJUSTADO: "Ajustada", DOAR: "Vai doar", VENDER: "Vai vender", MANTER: "Vai manter" };
+
+/** Uma rodada de ajustes depois da entrega (o prazo de 15 dias também está no banco). */
+export const AJUSTE_DIAS = 15;
+export const AJUSTE_RESPOSTA_DIAS = 3;
+export const AJUSTE_TIPOS: Record<string, string> = { look: "Trocar um look", peca: "Uma peça", cabelo: "Cabelo", outra: "Outra dúvida" };
+export type Ajuste = { tipo: string; texto: string; look: number | null; titulo?: string; ocasiao?: string; pedido_em: string; resposta?: string; respondido_em?: string; antes?: string[] };
 export type Dossie = {
   frase: string;
   estilo_titulo: string;
@@ -162,6 +173,7 @@ export type Dossie = {
   maquiagem: string;
   recado: string;
   base: Item[];
+  triagem: Triagem[];
 };
 
 const txt = (v: unknown, max = 600) => String(v ?? "").trim().slice(0, max);
@@ -169,6 +181,12 @@ const lista = (v: unknown, n: number) => (Array.isArray(v) ? v : []).map((x) => 
 const itens = (v: unknown, n: number): Item[] => (Array.isArray(v) ? v : []).map((x: any) => ({ titulo: txt(x?.titulo, 90), texto: txt(x?.texto, 500) })).filter((x) => x.titulo || x.texto).slice(0, n);
 
 const cortes = (v: unknown): Corte[] => (Array.isArray(v) ? v : []).map((x: any) => ({ id: String(x?.id ?? ""), texto: txt(x?.texto, 500) })).filter((x) => !!cabeloPorId(x.id)).slice(0, 3);
+
+export function triagens(v: unknown, ids: Set<string>): Triagem[] {
+  const vistos = new Set<string>();
+  return (Array.isArray(v) ? v : []).map((x: any) => ({ id: String(x?.id ?? ""), veredito: String(x?.veredito ?? "").toUpperCase() as Veredito, motivo: txt(x?.motivo, 300) }))
+    .filter((x) => ids.has(x.id) && Object.hasOwn(VEREDITOS, x.veredito) && !vistos.has(x.id) && !!vistos.add(x.id)).slice(0, 300);
+}
 
 /** Garante o formato do dossiê, venha da IA ou do formulário da profissional. `ids` = peças que existem no closet. */
 export function normalizar(raw: any, ids: Set<string>): Dossie {
@@ -190,6 +208,7 @@ export function normalizar(raw: any, ids: Set<string>): Dossie {
     maquiagem: txt(raw?.maquiagem),
     recado: txt(raw?.recado, 900),
     base: itens(raw?.base, 8),
+    triagem: triagens(raw?.triagem, ids),
   };
 }
 

@@ -6,6 +6,7 @@ import { myConsultoria } from "@/server/extras";
 import { saveConsultoriaStep, submitConsultoria } from "@/server/consultoria-actions";
 import { CABELOS, ESTILOS, FOTOS, MIN_PECAS, etapas, type Campo } from "@/components/consultoria-data";
 import ConsultoriaResultado, { type Peca } from "@/components/consultoria-resultado";
+import { AjusteSecao, TriagemSecao } from "@/components/consultoria-pos";
 import MedidasGuia from "@/components/medidas-guia";
 import MaxPick from "@/components/max-pick";
 import { Chips, Question } from "@/components/q-chips";
@@ -49,12 +50,17 @@ export default async function Consultoria({ searchParams }: { searchParams: Prom
     const dossier = (await c.query("SELECT dossier FROM style_profiles WHERE user_id=$1", [userId])).rows[0]?.dossier || null;
     const total = Number((await c.query("SELECT count(*) n FROM closet_items WHERE status='ACTIVE' AND user_id=$1", [userId])).rows[0].n);
     let pecas: Peca[] = [];
-    const ids: string[] = cons?.result?.looks?.flatMap((l: any) => l.pecas) || [];
+    const pos = cons?.status === "ENTREGUE" ? (await c.query("SELECT * FROM my_consultoria_pos_entrega($1)", [userId])).rows[0] : null;
+    const ids: string[] = [...new Set<string>([
+      ...(cons?.result?.looks?.flatMap((l: any) => l.pecas) || []),
+      ...(cons?.result?.triagem?.map((t: any) => t.id) || []),
+      ...(pos?.ajuste?.antes || []),
+    ])];
     if (ids.length) pecas = (await c.query(`SELECT ci.id, ci.name, (SELECT p.id FROM closet_item_photos p WHERE p.item_id=ci.id ORDER BY p.created_at DESC LIMIT 1) AS photo_id FROM closet_items ci WHERE ci.id = ANY($1::uuid[]) AND ci.user_id=$2`, [ids, userId])).rows;
-    return { kind, cons, dossier, total, pecas };
+    return { kind, cons, dossier, total, pecas, pos };
   }, { allowSuspended: true });
   if (!data) redirect("/");
-  const { kind, cons, dossier, total, pecas } = data;
+  const { kind, cons, dossier, total, pecas, pos } = data;
   if (kind === "INFANTIL") return <main className="shell narrow"><h1>Consultoria de imagem</h1><p>A consultoria é para adultos. Troque para um closet feminino ou masculino para continuar.</p><Link href="/home">← Voltar</Link></main>;
   if (!cons) redirect("/comprar/consultoria");
 
@@ -70,8 +76,12 @@ export default async function Consultoria({ searchParams }: { searchParams: Prom
       <Link href="/home" className="no-print">← Início</Link>
       <span className="eyebrow">CONSULTORIA DE IMAGEM</span>
       <h1>Seu dossiê</h1>
+      {erro}
       <p className="no-print"><PrintButton>Imprimir ou salvar em PDF</PrintButton></p>
-      <ConsultoriaResultado d={cons.result} pecas={pecas} cores={cores} />
+      {pos?.ajuste?.respondido_em && <p className="no-print"><a href="#ajuste">A profissional respondeu o seu pedido de ajuste ↓</a></p>}
+      <ConsultoriaResultado d={cons.result} pecas={pecas} cores={cores}
+        triagem={<TriagemSecao triagem={cons.result.triagem} pecas={pecas} decisoes={pos?.decisoes || {}} />} />
+      <AjusteSecao looks={cons.result.looks || []} pecas={pecas} ajuste={pos?.ajuste || null} ate={pos?.ajuste_ate || null} />
     </main>;
   }
 

@@ -25,7 +25,7 @@ const TEXTO = {
     titulo: "Consultoria de imagem feita para você, não para qualquer pessoa",
     sub: "Partimos das suas medidas, da sua rotina, do que você quer transmitir e das roupas que já tem. Uma profissional revisa tudo antes de chegar até você.",
     fotos: ["trabalho", "evento", "casual"],
-    recebe: ["Colorimetria completa (incluída)", "Seu estilo e a sua silhueta, explicando de onde saiu cada conclusão", "Cortes de cabelo, decotes, óculos e acessórios para o seu rosto", "Modelagens e comprimentos para as suas proporções", "Looks com as SUAS peças, para as suas ocasiões", "O que comprar (dentro do seu orçamento) e um plano de 4 semanas"],
+    recebe: ["Colorimetria completa (incluída)", "Seu estilo e a sua silhueta, explicando de onde saiu cada conclusão", "Cortes de cabelo, decotes, óculos e acessórios para o seu rosto", "Modelagens e comprimentos para as suas proporções", "Looks com as SUAS peças, para as suas ocasiões", "Triagem do guarda-roupa: o que manter, o que ajustar e o que desapegar", "O que comprar (dentro do seu orçamento) e um plano de 4 semanas", "Uma rodada de ajustes em até 15 dias, para tirar dúvidas ou trocar um look"],
     passos: ["Crie o seu acesso e pague no Pix", "Faça a Colorimetria e cadastre pelo menos 15 peças", "Responda as perguntas e envie as fotos", "Em até 5 dias úteis a profissional entrega o seu dossiê"],
   },
 } as const;

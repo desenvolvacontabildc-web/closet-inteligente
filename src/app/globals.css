@@ -1613,3 +1613,42 @@ details.ux-linha{scroll-margin-top:12px}
 .card .chip-group{margin:8px 0 18px}
 .cs-foto>div{min-width:0}
 .card.adm-dossie textarea{font:inherit;padding:10px;border:1px solid var(--line-strong);border-radius:12px;width:100%;background:var(--surface)}
+
+/* consultoria: triagem do guarda-roupa e rodada de ajustes */
+.cs-resumo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.cs-resumo div{border-radius:var(--radius-sm);text-align:center;padding:10px 4px;font-size:12px;font-weight:700}
+.cs-resumo b{display:block;font-family:var(--font-display);font-size:34px;line-height:1}
+.cs-resumo .MANTER,.cs-selo.MANTER{background:#e3efe2;color:#2e5d38}
+.cs-resumo .AJUSTAR,.cs-selo.AJUSTAR{background:#fbecd2;color:#8a5a0c}
+.cs-resumo .DESAPEGAR,.cs-selo.DESAPEGAR{background:#eee3e6;color:#6d4a57}
+.cs-tri{display:grid;grid-template-columns:84px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--line);align-items:start}
+.cs-tri>img,.cs-tri>.cs-semfoto{width:84px;height:104px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:14px;text-align:center}
+.cs-tri>div{min-width:0}
+.cs-tri b{display:block}
+.cs-tri p{margin:2px 0 0;font-size:13px}
+.cs-selo{display:inline-block;border-radius:999px;font-size:10.5px;font-weight:800;padding:3px 10px;margin:4px 0;text-transform:uppercase;letter-spacing:.06em}
+.cs-acoes{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.cs-acoes form{margin:0}
+.card button.cs-bt{margin:0;min-height:36px;padding:7px 14px;font-size:12.5px;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);box-shadow:none}
+.cs-feito{display:inline-block;font-size:12px;font-weight:700;color:#2e5d38;margin:4px 0}
+.cs-mais>summary{cursor:pointer;font-weight:700;font-size:13px;color:var(--accent);padding:10px 0}
+@media print{details.cs-mais::details-content{content-visibility:visible;display:block}}
+.cs-rotulo{font-size:12.5px;font-weight:600;color:var(--ink-2);margin:12px 0 6px}
+.cs-tipos{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.card .cs-tipos label{display:inline-flex;align-items:center;gap:6px;margin:0;border:1px solid var(--line-strong);border-radius:999px;padding:8px 12px;font-size:12.5px;font-weight:700;cursor:pointer;background:var(--surface)}
+.card .cs-tipos label:has(input:checked){border-color:var(--accent);background:var(--soft)}
+.card .cs-tipos input{accent-color:var(--accent);margin:0;padding:0}
+.cs-escolhe{display:grid;gap:8px}
+.card .cs-escolhe label{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;margin:0;border:1px solid var(--line-strong);border-radius:14px;padding:10px;cursor:pointer}
+.card .cs-escolhe label:has(input:checked){border-color:var(--accent);background:var(--soft)}
+.cs-escolhe small{display:block;font-weight:400;color:var(--muted)}
+.cs-mini{grid-column:2;display:flex;gap:6px}
+.cs-mini img{width:46px;height:58px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px}
+.cs-fala{background:var(--soft);border-radius:var(--radius-sm);padding:12px 14px;white-space:pre-line}
+.adm-tri{padding:14px 0;border-top:1px solid var(--line)}
+.adm-tri-topo{display:flex;gap:12px;align-items:center}
+.adm-tri-topo img,.adm-tri-topo .cs-semfoto{width:64px;height:80px;flex:none;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:12px;text-align:center}
+.adm-tri-topo b{display:block}
+.card .adm-tri .cs-tipos label{padding:7px 10px}
+.cs-nova img{border:2px solid var(--accent)!important}
+.cs-antes{max-width:220px;opacity:.55}
