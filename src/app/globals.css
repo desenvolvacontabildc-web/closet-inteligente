@@ -1540,3 +1540,4 @@ details.ux-linha{scroll-margin-top:12px}
 .criar-folha{width:100%;max-width:520px;max-height:100%;overflow-y:auto;padding:16px 16px 6px;border-radius:26px;background:var(--surface);box-shadow:var(--shadow-lg);animation:rise .2s ease both}
 .criar-folha h2{margin:0 0 4px;font-size:21px}
 .criar-folha .ux-linha+.ux-linha{border-top:1px solid var(--line)}
+.shell .ent-form-entrar .look-meta{margin-top:14px}
